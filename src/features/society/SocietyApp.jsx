@@ -1225,8 +1225,19 @@ function ExportScreen({
                 </p>
                 <ul style={{ margin: 0, paddingLeft: 18, opacity: 0.85 }}>
                   {review.map((item) => (
-                    <li key={item.razorpayPaymentId} style={{ marginBottom: 4 }}>
-                      Flat {item.flatNumber || "?"} — ₹{item.amount} — {item.reason}
+                    <li key={item.razorpayPaymentId} style={{ marginBottom: 8 }}>
+                      <strong>
+                        {item.flatNumber ? `Flat ${item.flatNumber}` : "Unknown flat"}
+                        {item.name ? ` — ${item.name}` : ""} — ₹{item.amount}
+                      </strong>
+                      <br />
+                      {item.reason}
+                      <br />
+                      <span style={{ fontSize: 12, opacity: 0.7 }}>
+                        {item.paidAt ? new Date(item.paidAt).toLocaleDateString() : "date unknown"}
+                        {item.payerPhone ? ` · ${item.payerPhone}` : ""}
+                        {item.payerEmail ? ` · ${item.payerEmail}` : ""}
+                      </span>
                     </li>
                   ))}
                 </ul>
