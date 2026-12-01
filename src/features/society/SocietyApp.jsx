@@ -1160,7 +1160,8 @@ function ExportScreen({
         {sweep && (
           <div style={{ marginTop: 16, fontSize: 14 }}>
             <p style={{ margin: "0 0 10px", opacity: 0.75 }}>
-              Checked {sweep.scannedPayments} payments from the last {sweep.days} days.
+              Checked {sweep.scannedPayments} payments from the last{" "}
+              {sweep.days >= 365 ? "year" : `${sweep.days} days`}.
             </p>
 
             {credited.length > 0 && (
@@ -2388,7 +2389,10 @@ export default function SocietyApp() {
   const checkMissedPayments = async () => {
     setSweepBusy(true);
     try {
-      const result = await apiRequest("/admin/reconcile-sweep", { token });
+      const result = await apiRequest("/admin/reconcile-sweep?days=365", {
+        token,
+        timeoutMs: COLD_START_TIMEOUT_MS,
+      });
       setSweep(result);
       const missed = (result?.items || []).filter((i) => i.status === "would_apply").length;
       notify(
@@ -2419,7 +2423,10 @@ export default function SocietyApp() {
       const result = await apiRequest("/admin/reconcile-sweep", {
         method: "POST",
         token,
-        body: { confirm: "APPLY" },
+        timeoutMs: COLD_START_TIMEOUT_MS,
+        // Credit exactly the window that was just reviewed, so the list the
+        // admin approved and the list that gets applied can never drift apart.
+        body: { confirm: "APPLY", days: sweep?.days || 365 },
       });
       setSweep(result);
       const applied = (result?.items || []).filter((i) => i.status === "applied").length;
