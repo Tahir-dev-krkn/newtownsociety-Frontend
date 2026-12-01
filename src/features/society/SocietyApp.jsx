@@ -1103,6 +1103,7 @@ function ExportScreen({
   const missed = (sweep?.items || []).filter((i) => i.status === "would_apply");
   const review = (sweep?.items || []).filter((i) => i.status === "needs_review");
   const credited = (sweep?.items || []).filter((i) => i.status === "applied");
+  const problems = sweep?.errors || [];
   return (
     <section className="form-panel">
       <h2>Download payment report</h2>
@@ -1170,10 +1171,26 @@ function ExportScreen({
               </p>
             )}
 
-            {missed.length === 0 && credited.length === 0 && (
+            {missed.length === 0 && credited.length === 0 && problems.length === 0 && (
               <p style={{ margin: "0 0 10px", color: "#0a7d2c", fontWeight: 600 }}>
                 ✅ Every paid resident&apos;s balance is up to date.
               </p>
+            )}
+
+            {problems.length > 0 && (
+              <>
+                <p style={{ margin: "0 0 8px", fontWeight: 600, color: "#b00020" }}>
+                  {problems.length} part{problems.length === 1 ? "" : "s"} of the scan
+                  could not be read, so this list may be incomplete:
+                </p>
+                <ul style={{ margin: "0 0 14px", paddingLeft: 18, opacity: 0.85 }}>
+                  {problems.map((problem, index) => (
+                    <li key={index} style={{ marginBottom: 4 }}>
+                      {problem.where}: {problem.reason}
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
 
             {missed.length > 0 && (
