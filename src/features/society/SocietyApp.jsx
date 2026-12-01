@@ -1087,6 +1087,57 @@ function AdminHistory({
   );
 }
 
+function ReviewRow({ item, members, busy, creditOnePayment }) {
+  const [chosen, setChosen] = useState("");
+  const settledElsewhere = /already settled/.test(item.reason || "");
+  const owners = (members || []).filter((m) => m.role === "owner");
+
+  return (
+    <li style={{ marginBottom: 12 }}>
+      <strong>
+        {item.flatNumber ? `Flat ${item.flatNumber}` : "Unknown flat"}
+        {item.name ? ` — ${item.name}` : ""} — ₹{item.amount}
+      </strong>
+      <br />
+      {item.reason}
+      <br />
+      <span style={{ fontSize: 12, opacity: 0.7 }}>
+        {item.paidAt ? new Date(item.paidAt).toLocaleDateString() : "date unknown"}
+        {item.payerPhone ? ` · ${item.payerPhone}` : ""}
+        {item.payerEmail ? ` · ${item.payerEmail}` : ""}
+      </span>
+
+      {!settledElsewhere && (
+        <div style={{ marginTop: 6 }}>
+          {!item.flatNumber && (
+            <select
+              value={chosen}
+              onChange={(event) => setChosen(event.target.value)}
+              style={{ marginRight: 8, padding: "6px 8px", borderRadius: 8 }}
+            >
+              <option value="">Choose the resident…</option>
+              {owners.map((m) => (
+                <option key={m._id} value={m._id}>
+                  {m.flatNumber} — {m.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={busy || (!item.flatNumber && !chosen)}
+            onClick={() => creditOnePayment(item, chosen)}
+          >
+            Credit ₹{item.amount}
+            {item.flatNumber ? ` to flat ${item.flatNumber}` : ""}
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
 function ExportScreen({
   excelFlat,
   setExcelFlat,
@@ -1099,6 +1150,8 @@ function ExportScreen({
   sweepBusy,
   checkMissedPayments,
   applyMissedPayments,
+  creditOnePayment,
+  members,
 }) {
   const missed = (sweep?.items || []).filter((i) => i.status === "would_apply");
   const review = (sweep?.items || []).filter((i) => i.status === "needs_review");
@@ -1225,20 +1278,13 @@ function ExportScreen({
                 </p>
                 <ul style={{ margin: 0, paddingLeft: 18, opacity: 0.85 }}>
                   {review.map((item) => (
-                    <li key={item.razorpayPaymentId} style={{ marginBottom: 8 }}>
-                      <strong>
-                        {item.flatNumber ? `Flat ${item.flatNumber}` : "Unknown flat"}
-                        {item.name ? ` — ${item.name}` : ""} — ₹{item.amount}
-                      </strong>
-                      <br />
-                      {item.reason}
-                      <br />
-                      <span style={{ fontSize: 12, opacity: 0.7 }}>
-                        {item.paidAt ? new Date(item.paidAt).toLocaleDateString() : "date unknown"}
-                        {item.payerPhone ? ` · ${item.payerPhone}` : ""}
-                        {item.payerEmail ? ` · ${item.payerEmail}` : ""}
-                      </span>
-                    </li>
+                    <ReviewRow
+                      key={item.razorpayPaymentId}
+                      item={item}
+                      members={members}
+                      busy={sweepBusy}
+                      creditOnePayment={creditOnePayment}
+                    />
                   ))}
                 </ul>
               </>
@@ -2435,6 +2481,32 @@ export default function SocietyApp() {
     }
   };
 
+  const creditOnePayment = async (item, memberId) => {
+    const who = item.flatNumber ? `flat ${item.flatNumber}` : "the chosen resident";
+    const ok = window.confirm(
+      `Credit ₹${item.amount} to ${who}?\n\nIt goes to their oldest unpaid due first. ` +
+        `This money was already received by Razorpay, and the same payment cannot be credited twice.`,
+    );
+    if (!ok) return;
+
+    setSweepBusy(true);
+    try {
+      const result = await apiRequest("/admin/credit-payment", {
+        method: "POST",
+        token,
+        timeoutMs: COLD_START_TIMEOUT_MS,
+        body: { razorpayPaymentId: item.razorpayPaymentId, memberId: memberId || undefined },
+      });
+      notify(`Credited ₹${result.amount} to flat ${result.flatNumber}`);
+      loadData();
+      await checkMissedPayments();
+    } catch (error) {
+      notify(error.message || "Could not credit that payment", "error");
+    } finally {
+      setSweepBusy(false);
+    }
+  };
+
   const applyMissedPayments = async () => {
     const missed = (sweep?.items || []).filter((i) => i.status === "would_apply");
     if (missed.length === 0) return;
@@ -2801,6 +2873,8 @@ export default function SocietyApp() {
             sweepBusy={sweepBusy}
             checkMissedPayments={checkMissedPayments}
             applyMissedPayments={applyMissedPayments}
+            creditOnePayment={creditOnePayment}
+            members={Array.isArray(data) ? data : []}
           />
         )}
 
