@@ -1095,7 +1095,14 @@ function ExportScreen({
   downloadExcel,
   downloadPendingPdf,
   pendingPdfBusy,
+  sweep,
+  sweepBusy,
+  checkMissedPayments,
+  applyMissedPayments,
 }) {
+  const missed = (sweep?.items || []).filter((i) => i.status === "would_apply");
+  const review = (sweep?.items || []).filter((i) => i.status === "needs_review");
+  const credited = (sweep?.items || []).filter((i) => i.status === "applied");
   return (
     <section className="form-panel">
       <h2>Download payment report</h2>
@@ -1132,6 +1139,83 @@ function ExportScreen({
           <Download aria-hidden="true" size={18} strokeWidth={2.3} />
           {pendingPdfBusy ? "Preparing PDF…" : "Download pending report (PDF)"}
         </button>
+      </div>
+
+      <div style={{ marginTop: 20, borderTop: "1px solid rgba(148,163,184,0.35)", paddingTop: 18 }}>
+        <h2>Missed online payments</h2>
+        <p style={{ margin: "0 0 14px", fontSize: 13, opacity: 0.75 }}>
+          Finds residents who paid through the app but whose balance never
+          updated. Checking is safe and changes nothing.
+        </p>
+
+        <button
+          className="primary-button"
+          onClick={checkMissedPayments}
+          type="button"
+          disabled={sweepBusy}
+        >
+          {sweepBusy ? "Checking…" : "Check for missed payments"}
+        </button>
+
+        {sweep && (
+          <div style={{ marginTop: 16, fontSize: 14 }}>
+            <p style={{ margin: "0 0 10px", opacity: 0.75 }}>
+              Checked {sweep.scannedPayments} payments from the last {sweep.days} days.
+            </p>
+
+            {credited.length > 0 && (
+              <p style={{ margin: "0 0 10px", color: "#0a7d2c", fontWeight: 600 }}>
+                ✅ Credited {credited.length} payment{credited.length === 1 ? "" : "s"}.
+              </p>
+            )}
+
+            {missed.length === 0 && credited.length === 0 && (
+              <p style={{ margin: "0 0 10px", color: "#0a7d2c", fontWeight: 600 }}>
+                ✅ Every paid resident&apos;s balance is up to date.
+              </p>
+            )}
+
+            {missed.length > 0 && (
+              <>
+                <p style={{ margin: "0 0 8px", fontWeight: 600 }}>
+                  {missed.length} payment{missed.length === 1 ? "" : "s"} taken but not credited:
+                </p>
+                <ul style={{ margin: "0 0 14px", paddingLeft: 18 }}>
+                  {missed.map((item) => (
+                    <li key={item.razorpayPaymentId} style={{ marginBottom: 4 }}>
+                      Flat {item.flatNumber} — {item.name} — ₹{item.amount}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  className="primary-button"
+                  onClick={applyMissedPayments}
+                  type="button"
+                  disabled={sweepBusy}
+                >
+                  {sweepBusy
+                    ? "Updating…"
+                    : `Credit ${missed.length} payment${missed.length === 1 ? "" : "s"}`}
+                </button>
+              </>
+            )}
+
+            {review.length > 0 && (
+              <>
+                <p style={{ margin: "14px 0 8px", fontWeight: 600, color: "#b00020" }}>
+                  {review.length} need{review.length === 1 ? "s" : ""} a manual look:
+                </p>
+                <ul style={{ margin: 0, paddingLeft: 18, opacity: 0.85 }}>
+                  {review.map((item) => (
+                    <li key={item.razorpayPaymentId} style={{ marginBottom: 4 }}>
+                      Flat {item.flatNumber || "?"} — ₹{item.amount} — {item.reason}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1645,6 +1729,8 @@ export default function SocietyApp() {
   const [excelFlat, setExcelFlat] = useState("");
   const [exportDates, setExportDates] = useState({ from: "", to: "" });
   const [pendingPdfBusy, setPendingPdfBusy] = useState(false);
+  const [sweep, setSweep] = useState(null);
+  const [sweepBusy, setSweepBusy] = useState(false);
 
   const [editPhone, setEditPhone] = useState("");
   const [editEmail, setEditEmail] = useState("");
@@ -2298,6 +2384,54 @@ export default function SocietyApp() {
     }
   };
 
+  // Read-only check: asks the server which payments were taken but never credited.
+  const checkMissedPayments = async () => {
+    setSweepBusy(true);
+    try {
+      const result = await apiRequest("/admin/reconcile-sweep", { token });
+      setSweep(result);
+      const missed = (result?.items || []).filter((i) => i.status === "would_apply").length;
+      notify(
+        missed > 0
+          ? `${missed} payment${missed === 1 ? "" : "s"} need crediting`
+          : "All balances are up to date",
+      );
+    } catch (error) {
+      notify(error.message || "Could not check payments", "error");
+    } finally {
+      setSweepBusy(false);
+    }
+  };
+
+  const applyMissedPayments = async () => {
+    const missed = (sweep?.items || []).filter((i) => i.status === "would_apply");
+    if (missed.length === 0) return;
+
+    const ok = window.confirm(
+      `Credit ${missed.length} payment${missed.length === 1 ? "" : "s"} and update ` +
+        `those residents' balances?\n\nThis only credits money Razorpay has already ` +
+        `received, and cannot double-credit anyone.`,
+    );
+    if (!ok) return;
+
+    setSweepBusy(true);
+    try {
+      const result = await apiRequest("/admin/reconcile-sweep", {
+        method: "POST",
+        token,
+        body: { confirm: "APPLY" },
+      });
+      setSweep(result);
+      const applied = (result?.items || []).filter((i) => i.status === "applied").length;
+      notify(`Credited ${applied} payment${applied === 1 ? "" : "s"}`);
+      loadData();
+    } catch (error) {
+      notify(error.message || "Could not update balances", "error");
+    } finally {
+      setSweepBusy(false);
+    }
+  };
+
   const updateProfile = async () => {
     try {
       await apiRequest("/update-profile", {
@@ -2628,6 +2762,10 @@ export default function SocietyApp() {
             downloadExcel={downloadExcel}
             downloadPendingPdf={downloadPendingPdf}
             pendingPdfBusy={pendingPdfBusy}
+            sweep={sweep}
+            sweepBusy={sweepBusy}
+            checkMissedPayments={checkMissedPayments}
+            applyMissedPayments={applyMissedPayments}
           />
         )}
 
