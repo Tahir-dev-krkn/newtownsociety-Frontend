@@ -15,6 +15,11 @@ export default function ContactPage() {
       </p>
 
       <p>
+        Operated by: <strong>MT Developers</strong> (promoter of New Town Society).
+        Maintenance payments are collected by MT Developers.
+      </p>
+
+      <p>
         Email: ntsociety98@gmail.com
       </p>
 

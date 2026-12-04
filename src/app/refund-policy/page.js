@@ -15,6 +15,17 @@ export default function RefundPolicy() {
       </p>
 
       <p>
+        This maintenance portal is operated by <strong>MT Developers</strong>, the promoter
+        of New Town Society. Maintenance payments made through this platform are collected
+        by MT Developers.
+      </p>
+
+      <p>
+        Where a refund is approved, it is processed by MT Developers to the original
+        payment method used for the transaction.
+      </p>
+
+      <p>
         Refund requests, if any, will only be considered under exceptional circumstances and subject to society management approval.
       </p>
 

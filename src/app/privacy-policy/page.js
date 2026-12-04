@@ -14,6 +14,12 @@ export default function PrivacyPolicy() {
         NEW TOWN SOCIETY values your privacy and is committed to protecting your personal information.
       </p>
 
+      <p>
+        This maintenance portal is operated by <strong>MT Developers</strong>, the promoter
+        of New Town Society. Maintenance payments made through this platform are collected
+        by MT Developers.
+      </p>
+
       <h2>Information We Collect</h2>
       <p>
         We may collect your name, flat number, phone number, email address, payment details and maintenance history.
@@ -26,7 +32,8 @@ export default function PrivacyPolicy() {
 
       <h2>Payment Security</h2>
       <p>
-        All online payments are securely processed through Razorpay. We do not store your card or banking information.
+        All online payments are securely processed through Razorpay and are collected by MT Developers.
+        We do not store your card or banking information.
       </p>
 
       <h2>Data Protection</h2>
