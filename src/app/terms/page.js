@@ -15,6 +15,12 @@ export default function TermsPage() {
       </p>
 
       <p>
+        This maintenance portal is operated by <strong>MT Developers</strong>, the promoter
+        of New Town Society. Maintenance payments made through this platform are collected
+        by MT Developers.
+      </p>
+
+      <p>
         By using this platform, members agree to pay maintenance charges on time and use the services responsibly.
       </p>
 
