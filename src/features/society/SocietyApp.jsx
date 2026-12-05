@@ -1614,7 +1614,7 @@ function PaymentAmountControl({ payment, maxAmount, payNow }) {
   );
 }
 
-function OwnerDashboard({ data, setPage, payNow, notices = [] }) {
+function OwnerDashboard({ data, setPage, payNow, notices = [], downloadReceipt, receiptBusyId }) {
   const payablePayments = [...(data?.current || []), ...(data?.due || [])].filter(
     (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
   );
@@ -1676,7 +1676,14 @@ function OwnerDashboard({ data, setPage, payNow, notices = [] }) {
               </strong>
               <span>Receipt recorded</span>
             </div>
-            <strong>{money(payment.amount)}</strong>
+            <div className="receipt-cell">
+              <strong>{money(payment.amount)}</strong>
+              <ReceiptButton
+                payment={payment}
+                downloadReceipt={downloadReceipt}
+                busyId={receiptBusyId}
+              />
+            </div>
           </article>
         ))}
         {(data?.paid || []).length === 0 && <EmptyState title="No receipts yet" />}
@@ -1710,7 +1717,23 @@ function OwnerPayments({ payments, title, emptyTitle, payNow, setPage }) {
   );
 }
 
-function OwnerHistory({ paid, setPage }) {
+function ReceiptButton({ payment, downloadReceipt, busyId }) {
+  const busy = busyId === payment._id;
+
+  return (
+    <button
+      className="secondary-button slim receipt-button"
+      disabled={busy}
+      onClick={() => downloadReceipt(payment)}
+      type="button"
+    >
+      <Download aria-hidden="true" size={15} strokeWidth={2.4} />
+      {busy ? "Preparing..." : "Receipt"}
+    </button>
+  );
+}
+
+function OwnerHistory({ paid, setPage, downloadReceipt, receiptBusyId }) {
   return (
     <>
       <div className="quick-actions">
@@ -1731,6 +1754,11 @@ function OwnerHistory({ paid, setPage }) {
               <div>
                 <strong>{money(payment.amount)}</strong>
                 <span className="status-pill success">{methodLabel ? `Paid · ${methodLabel}` : "Paid"}</span>
+                <ReceiptButton
+                  payment={payment}
+                  downloadReceipt={downloadReceipt}
+                  busyId={receiptBusyId}
+                />
               </div>
             </article>
           );
@@ -2576,6 +2604,27 @@ export default function SocietyApp() {
     }
   };
 
+  const [receiptBusyId, setReceiptBusyId] = useState(null);
+
+  // The same PDF the resident is emailed when they pay, fetched on demand so
+  // an old receipt is never more than a tap away.
+  const downloadReceipt = async (payment) => {
+    if (!payment?._id) return;
+
+    setReceiptBusyId(payment._id);
+    try {
+      const blob = await apiRequest(`/receipt/${payment._id}`, {
+        token,
+        responseType: "blob",
+      });
+      downloadFile(blob, `receipt-${paymentLabel(payment).replace(/\s+/g, "-")}.pdf`);
+    } catch (error) {
+      notify(error.message || "Receipt could not be downloaded", "error");
+    } finally {
+      setReceiptBusyId(null);
+    }
+  };
+
   const postNotice = async ({ title, message, expiresAt, pinned }) => {
     if (!title.trim() || !message.trim()) {
       notify("Give the notice a title and a message", "error");
@@ -3224,6 +3273,8 @@ export default function SocietyApp() {
             payNow={payNow}
             setPage={setPage}
             notices={notices}
+            downloadReceipt={downloadReceipt}
+            receiptBusyId={receiptBusyId}
           />
         )}
 
@@ -3256,7 +3307,12 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "history" && (
-          <OwnerHistory paid={ownerData?.paid || []} setPage={setPage} />
+          <OwnerHistory
+            paid={ownerData?.paid || []}
+            setPage={setPage}
+            downloadReceipt={downloadReceipt}
+            receiptBusyId={receiptBusyId}
+          />
         )}
 
         {role === "owner" && page === "profile" && (

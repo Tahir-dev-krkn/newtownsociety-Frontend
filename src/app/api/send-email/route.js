@@ -66,11 +66,24 @@ export async function POST(request) {
   }
 
   try {
-    const { to, subject, text } = await request.json();
+    const { to, subject, text, attachments } = await request.json();
 
     if (!to || !subject || !text) {
       return Response.json({ error: "Missing email fields" }, { status: 400 });
     }
+
+    // Receipts arrive as base64 from the API. Without this branch the
+    // attachment was dropped here in silence and the resident got a bare
+    // note where a PDF should have been.
+    const files = Array.isArray(attachments)
+      ? attachments
+          .filter((file) => file && file.filename && file.content)
+          .slice(0, 5)
+          .map((file) => ({
+            filename: String(file.filename).slice(0, 120),
+            content: Buffer.from(file.content, "base64"),
+          }))
+      : [];
 
     const transporter = await createTransporter();
 
@@ -79,6 +92,7 @@ export async function POST(request) {
       to,
       subject,
       text,
+      ...(files.length ? { attachments: files } : {}),
     });
 
     return Response.json({ ok: true });
