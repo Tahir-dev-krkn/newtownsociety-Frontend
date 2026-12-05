@@ -7,13 +7,33 @@
   --panel-strong: #eef5f3;
   --ink: #0d1b2a;
   --teal: #0d9488;
+  --teal-deep: #0f766e;
   --blue: #2563eb;
   --green: #12a150;
   --red: #e11d48;
   --amber: #f59e0b;
   --purple: #7c3aed;
-  --shadow: 0 22px 60px rgba(15, 23, 42, 0.13);
-  --shadow-soft: 0 12px 30px rgba(15, 23, 42, 0.08);
+
+  /* Depth comes from several tight shadows stacked, not one wide blur.
+     Redefining the two original names lifts every card at once. */
+  --shadow-xs: 0 1px 2px rgba(13, 27, 42, 0.05);
+  --shadow-soft:
+    0 1px 2px rgba(13, 27, 42, 0.04),
+    0 3px 8px rgba(13, 27, 42, 0.045),
+    0 8px 20px rgba(13, 27, 42, 0.04);
+  --shadow:
+    0 1px 2px rgba(13, 27, 42, 0.04),
+    0 6px 16px rgba(13, 27, 42, 0.055),
+    0 18px 40px rgba(13, 27, 42, 0.06);
+  --shadow-lift:
+    0 2px 4px rgba(13, 27, 42, 0.05),
+    0 10px 24px rgba(13, 27, 42, 0.08),
+    0 28px 56px rgba(13, 27, 42, 0.07);
+
+  --ring: 0 0 0 3px rgba(13, 148, 136, 0.2);
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --t-fast: 130ms;
+  --t: 200ms;
 }
 
 * {
@@ -28,15 +48,19 @@ html {
 body {
   min-height: 100%;
   margin: 0;
+  /* Two soft glows instead of hard diagonal bands and a ruled grid, so the
+     content carries the page rather than competing with the backdrop. */
   background:
-    linear-gradient(120deg, rgba(13, 148, 136, 0.08) 0 34%, transparent 34% 100%),
-    linear-gradient(150deg, transparent 0 62%, rgba(245, 158, 11, 0.1) 62% 100%),
-    repeating-linear-gradient(90deg, rgba(15, 23, 42, 0.03) 0 1px, transparent 1px 82px),
+    radial-gradient(1100px 620px at 6% -10%, rgba(13, 148, 136, 0.11), transparent 60%),
+    radial-gradient(900px 560px at 104% 2%, rgba(37, 99, 235, 0.07), transparent 56%),
     #f4f7f8;
   color: var(--foreground);
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 button,
@@ -1269,5 +1293,527 @@ a {
   .toolbar .field,
   .toolbar button {
     width: 100%;
+  }
+}
+
+/* ===========================================================================
+   Premium refinements
+   Presentation only — no layout rewrites, no component renames. Everything
+   below either tunes a value the base sheet already set, or adds the feedback
+   and typographic detail that was missing.
+   ========================================================================= */
+
+/* --- Typography ----------------------------------------------------------
+   Large text needs negative tracking and small caps need positive tracking.
+   Getting only this right is most of the difference between "a web page"
+   and "a product". */
+
+h1, h2, h3 {
+  letter-spacing: -0.021em;
+}
+
+.landing-copy h1,
+.auth-copy h1,
+.screen-header h1,
+.owner-hero h2,
+.bill-card h2 {
+  letter-spacing: -0.032em;
+  font-weight: 800;
+}
+
+.eyebrow,
+.card-kicker {
+  letter-spacing: 0.085em;
+  font-size: 0.72rem;
+}
+
+.brand-name {
+  letter-spacing: -0.015em;
+}
+
+.brand-subtitle {
+  font-size: 0.82rem;
+}
+
+/* Money must not jitter as digits change. Tabular figures keep every
+   amount on the same rhythm, and columns of dues line up. */
+.stat-card strong,
+.bill-card h2,
+.owner-hero h2,
+.visual-stat strong,
+.due-item strong,
+.due-item span,
+.payment-row strong,
+.payment-row span,
+.calculation-card strong,
+.member-meta strong {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* --- Interaction feedback ------------------------------------------------
+   Nothing in the original sheet responded to touch. A short press state is
+   the strongest signal that an interface is actually built. */
+
+.primary-button,
+.secondary-button,
+.danger-button,
+.ghost-button,
+.secondary-link-button,
+.text-button,
+.nav-button,
+.bottom-nav-button,
+.stat-card,
+.charge-mode-toggle button,
+.status-pill {
+  transition:
+    transform var(--t-fast) var(--ease),
+    box-shadow var(--t) var(--ease),
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    opacity var(--t) var(--ease);
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.danger-button:active:not(:disabled),
+.ghost-button:active:not(:disabled),
+.secondary-link-button:active,
+.charge-mode-toggle button:active,
+.stat-card:active {
+  transform: translateY(1px) scale(0.988);
+}
+
+.text-button:active {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary-button:hover:not(:disabled) {
+    box-shadow: 0 16px 34px rgba(13, 148, 136, 0.3);
+    transform: translateY(-1px);
+  }
+
+  .secondary-button:hover:not(:disabled),
+  .ghost-button:hover:not(:disabled) {
+    background: #e4efec;
+    border-color: rgba(15, 118, 110, 0.32);
+  }
+
+  .danger-button:hover:not(:disabled) {
+    box-shadow: 0 16px 34px rgba(225, 29, 72, 0.26);
+    transform: translateY(-1px);
+  }
+
+  .secondary-link-button:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .stat-card:hover,
+  .landing-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .nav-button:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.07);
+    color: white;
+  }
+
+  .text-button:hover {
+    color: var(--teal-deep);
+  }
+}
+
+.landing-card {
+  transition:
+    transform var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+
+/* Give the gradient buttons a top highlight, the way a real raised surface
+   catches light. Subtle, but it is what reads as "expensive". */
+.primary-button,
+.danger-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.primary-button::before,
+.danger-button::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 50%;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent);
+  pointer-events: none;
+}
+
+/* --- Focus ---------------------------------------------------------------
+   Keyboard users got nothing before. :focus-visible keeps the ring off
+   mouse and touch taps. */
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.danger-button:focus-visible,
+.ghost-button:focus-visible,
+.secondary-link-button:focus-visible,
+.text-button:focus-visible,
+.nav-button:focus-visible,
+.bottom-nav-button:focus-visible,
+.stat-card:focus-visible,
+.charge-mode-toggle button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  box-shadow: var(--ring);
+  background: #ffffff;
+}
+
+.field input,
+.field select,
+.field textarea {
+  transition:
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease),
+    background-color var(--t) var(--ease);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #9aa6b2;
+}
+
+/* --- Decoration ----------------------------------------------------------
+   The jagged clip-path "mountains" read as clip art. Replaced with soft
+   light, which is quieter and ages better. */
+
+.landing-hero::after,
+.auth-panel::after,
+.owner-hero::after {
+  clip-path: none;
+  inset: 0;
+  height: auto;
+  background:
+    radial-gradient(620px 320px at 88% 108%, rgba(45, 212, 191, 0.26), transparent 66%),
+    radial-gradient(520px 300px at 6% 102%, rgba(37, 99, 235, 0.22), transparent 64%);
+}
+
+.landing-hero,
+.auth-panel {
+  background:
+    linear-gradient(135deg, #0a1220 0%, #0f2b36 46%, #0d7d74 100%);
+}
+
+.owner-hero {
+  background:
+    linear-gradient(135deg, #101a2b 0%, #0f6f6c 52%, #2a5fd4 100%);
+}
+
+/* --- Cards and surfaces -------------------------------------------------- */
+
+.auth-panel,
+.auth-card,
+.form-panel,
+.panel,
+.profile-card,
+.owner-hero,
+.member-card,
+.bill-card,
+.payment-row,
+.empty-state,
+.landing-hero,
+.landing-card {
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+/* backdrop-filter on a dozen large surfaces is the main source of scroll
+   jank on mid-range Android. These sit on an opaque page anyway. */
+.auth-card,
+.form-panel,
+.panel,
+.profile-card,
+.member-card,
+.bill-card,
+.payment-row,
+.empty-state,
+.landing-card {
+  backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.stat-card::before {
+  width: 4px;
+  opacity: 1;
+  background: linear-gradient(180deg, currentColor, transparent 140%);
+}
+
+.status-pill {
+  gap: 6px;
+  padding: 6px 11px;
+  letter-spacing: 0.01em;
+}
+
+.due-item,
+.payment-row.compact,
+.calculation-card,
+.complaint-message {
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+/* --- Bottom navigation ---------------------------------------------------
+   This is the control residents touch most on a phone. */
+
+@media (max-width: 960px) {
+  .bottom-nav {
+    gap: 4px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 -8px 28px rgba(13, 27, 42, 0.07);
+    scrollbar-width: none;
+  }
+
+  .bottom-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bottom-nav-button.active {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(37, 99, 235, 0.11));
+    color: var(--teal-deep);
+  }
+
+  .bottom-nav-button:active {
+    transform: scale(0.94);
+  }
+}
+
+/* --- Sign-in on a phone --------------------------------------------------
+   The marketing panel came first in the markup, so on a phone a resident
+   had to scroll past a full screen of it to reach the form. They open this
+   app to pay a bill; the form goes first. */
+
+@media (max-width: 960px) {
+  .auth-card {
+    order: -1;
+  }
+
+  .auth-panel {
+    gap: 26px;
+    padding: 26px;
+  }
+
+  .auth-copy h1 {
+    font-size: clamp(1.7rem, 6vw, 2.4rem);
+  }
+
+  .auth-copy p {
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .auth-visual {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .visual-stat {
+    min-height: 74px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .visual-stat strong {
+    font-size: 1.1rem;
+  }
+
+  .visual-stat span {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-hero {
+    min-height: auto;
+  }
+
+  .landing-copy h1 {
+    font-size: 2.3rem;
+    letter-spacing: -0.035em;
+  }
+
+  .auth-card {
+    padding: 20px;
+  }
+
+  .screen-header h1 {
+    font-size: 1.75rem;
+  }
+}
+
+/* --- Motion preferences -------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Second pass: richness ------------------------------------------------ */
+
+/* A bare icon floating on a white card looks unfinished. A tinted chip
+   gives it a home and ties the cards to the brand gradient. */
+.landing-card svg {
+  width: 22px;
+  height: 22px;
+  box-sizing: content-box;
+  padding: 11px;
+  border-radius: 15px;
+  color: var(--teal-deep);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.13), rgba(37, 99, 235, 0.1));
+  box-shadow: inset 0 0 0 1px rgba(13, 148, 136, 0.1);
+}
+
+.landing-card h2 {
+  margin: 16px 0 6px;
+  font-size: 1.12rem;
+}
+
+.landing-card p {
+  font-size: 0.93rem;
+}
+
+/* A one-pixel highlight along the top edge is how a dark surface shows it
+   is lit from above. It is the cheapest depth cue there is. */
+.landing-hero,
+.auth-panel,
+.owner-hero,
+.app-nav {
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+/* --- Sign-in card --------------------------------------------------------- */
+
+.auth-card {
+  gap: 18px;
+  box-shadow: var(--shadow-lift);
+}
+
+.auth-card h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.auth-card .field input {
+  min-height: 52px;
+  border-radius: 14px;
+}
+
+.auth-card .primary-button {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+.policy-links {
+  font-size: 0.82rem;
+}
+
+/* --- Controls ------------------------------------------------------------- */
+
+.primary-button,
+.secondary-button,
+.danger-button,
+.ghost-button,
+.secondary-link-button {
+  min-height: 48px;
+  letter-spacing: -0.005em;
+}
+
+.primary-button {
+  box-shadow:
+    0 1px 2px rgba(13, 148, 136, 0.2),
+    0 8px 20px rgba(13, 148, 136, 0.22);
+}
+
+.field input,
+.field select,
+.field textarea {
+  min-height: 50px;
+  border-radius: 14px;
+  background: #f9fbfc;
+}
+
+/* --- Loading -------------------------------------------------------------- */
+
+/* A sliding block reads as a bug on a slow connection. A sweep reads as work
+   in progress. */
+.loading-line {
+  background: #e8edf2;
+  position: relative;
+}
+
+.loading-line::after {
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(13, 148, 136, 0.65) 45%,
+    rgba(37, 99, 235, 0.5) 62%,
+    transparent
+  );
+  animation: sweep 1.25s var(--ease) infinite;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* --- Toasts --------------------------------------------------------------- */
+
+.toast {
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+  animation: toast-in 240ms var(--ease);
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (max-width: 960px) {
+  /* Clear the fixed bottom navigation. */
+  .toast {
+    bottom: calc(86px + env(safe-area-inset-bottom));
   }
 }
