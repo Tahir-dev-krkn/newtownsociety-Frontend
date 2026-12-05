@@ -1,47 +1,7 @@
-<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="120" y1="80" x2="904" y2="944" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0B1220"/>
-      <stop offset="0.5" stop-color="#0F766E"/>
-      <stop offset="1" stop-color="#2563EB"/>
-    </linearGradient>
-    <linearGradient id="glass" x1="250" y1="170" x2="774" y2="824" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#DFF7F2"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="324" y1="255" x2="740" y2="768" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FBBF24"/>
-      <stop offset="1" stop-color="#F59E0B"/>
-    </linearGradient>
-    <filter id="shadow" x="116" y="116" width="792" height="812" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
-      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-      <feOffset dy="34"/>
-      <feGaussianBlur stdDeviation="36"/>
-      <feColorMatrix type="matrix" values="0 0 0 0 0.02 0 0 0 0 0.06 0 0 0 0 0.13 0 0 0 0.34 0"/>
-      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_1_1"/>
-      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_1_1" result="shape"/>
-    </filter>
-  </defs>
-
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <circle cx="812" cy="188" r="186" fill="#FFFFFF" fill-opacity="0.1"/>
-  <circle cx="184" cy="806" r="214" fill="#FFFFFF" fill-opacity="0.08"/>
-  <path d="M132 706L312 610L484 704L704 558L892 658V1024H132V706Z" fill="#FFFFFF" fill-opacity="0.1"/>
-
-  <g filter="url(#shadow)">
-    <rect x="212" y="174" width="600" height="640" rx="148" fill="url(#glass)"/>
-    <path d="M310 448L512 286L714 448V732C714 750.8 698.8 766 680 766H344C325.2 766 310 750.8 310 732V448Z" fill="#0F766E"/>
-    <path d="M512 286L746 474" stroke="url(#accent)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M278 474L512 286" stroke="url(#accent)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="382" y="492" width="260" height="274" rx="44" fill="#F8FAFC"/>
-    <rect x="442" y="584" width="140" height="182" rx="28" fill="#0B1220"/>
-    <rect x="374" y="402" width="276" height="64" rx="32" fill="#FFFFFF" fill-opacity="0.92"/>
-    <circle cx="512" cy="426" r="88" fill="#2563EB"/>
-    <path d="M462 426L498 462L570 390" stroke="white" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="362" y="532" width="46" height="46" rx="14" fill="#DFF7F2"/>
-    <rect x="616" y="532" width="46" height="46" rx="14" fill="#DFF7F2"/>
-    <rect x="362" y="616" width="46" height="46" rx="14" fill="#DFF7F2"/>
-    <rect x="616" y="616" width="46" height="46" rx="14" fill="#DFF7F2"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#2a1a12"/>
+  
+  <path d="M18 50 V28 a14 14 0 0 1 28 0 V50 Z" fill="#f0ad4e"/>
+  <path d="M25 50 V36 a7 7 0 0 1 14 0 V50 Z" fill="#2a1a12"/>
+  <circle cx="35.4" cy="42.5" r="2.1" fill="#f0ad4e"/>
 </svg>
