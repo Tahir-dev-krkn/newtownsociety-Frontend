@@ -1,5 +1,15 @@
+import { Inter } from "next/font/google";
 import ServiceWorkerRegister from "./service-worker-register";
 import "./globals.css";
+
+// Self-hosted by Next so there is no runtime request to Google and no
+// flash of fallback text. The stylesheet only *named* Inter before, which
+// meant Android quietly rendered everything in Roboto instead.
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 export const metadata = {
   title: "New Town Society",
@@ -31,7 +41,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body>
         <ServiceWorkerRegister />
         {children}
