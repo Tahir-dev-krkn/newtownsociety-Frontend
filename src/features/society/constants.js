@@ -36,4 +36,5 @@ export const ADMIN_NAV = [
   { name: "pending", label: "Overdue", icon: "due" },
   { name: "history", label: "Payments", icon: "history" },
   { name: "excel", label: "Reports", icon: "export" },
+  { name: "notices", label: "Notices", icon: "notices" },
 ];

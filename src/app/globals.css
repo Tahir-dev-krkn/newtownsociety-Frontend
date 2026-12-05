@@ -1817,3 +1817,430 @@ a:focus-visible {
     bottom: calc(86px + env(safe-area-inset-bottom));
   }
 }
+
+/* ===========================================================================
+   Neighbourly
+   A warm, light palette. The same tokens as before, re-pointed — so every
+   component follows without being individually rewritten. Green and red keep
+   their meaning (paid / overdue); everything else moves from cool to warm.
+   ========================================================================= */
+
+:root {
+  --background: #fdfaf4;
+  --foreground: #2a1f17;
+  --muted: #8c7963;
+  --line: #f0e2cf;
+  --panel: #ffffff;
+  --panel-strong: #fdf3e6;
+  --ink: #3a2a1c;
+
+  /* The accent names stay so nothing downstream breaks; the colours warm up. */
+  --teal: #c2521f;
+  --teal-deep: #a9431a;
+  --blue: #e07a2a;
+
+  /* Shadows pick up the warmth of the page instead of fighting it. */
+  --shadow-xs: 0 1px 2px rgba(82, 56, 26, 0.06);
+  --shadow-soft:
+    0 1px 2px rgba(82, 56, 26, 0.05),
+    0 3px 8px rgba(82, 56, 26, 0.05),
+    0 8px 20px rgba(82, 56, 26, 0.045);
+  --shadow:
+    0 1px 2px rgba(82, 56, 26, 0.05),
+    0 6px 16px rgba(82, 56, 26, 0.06),
+    0 18px 40px rgba(82, 56, 26, 0.065);
+  --shadow-lift:
+    0 2px 4px rgba(82, 56, 26, 0.06),
+    0 10px 24px rgba(82, 56, 26, 0.09),
+    0 28px 56px rgba(82, 56, 26, 0.08);
+
+  --ring: 0 0 0 3px rgba(194, 82, 31, 0.18);
+}
+
+body {
+  background:
+    radial-gradient(1000px 600px at 4% -10%, rgba(240, 173, 78, 0.16), transparent 58%),
+    radial-gradient(800px 520px at 106% 2%, rgba(194, 82, 31, 0.07), transparent 56%),
+    #fdfaf4;
+}
+
+/* --- Surfaces ------------------------------------------------------------- */
+
+.auth-card,
+.form-panel,
+.panel,
+.profile-card,
+.member-card,
+.bill-card,
+.payment-row,
+.empty-state,
+.landing-card {
+  background: #ffffff;
+  border-color: #f2e6d6;
+}
+
+.field input,
+.field select,
+.field textarea {
+  background: #fffdf9;
+  border-color: #efe1cd;
+}
+
+.due-item,
+.payment-row.compact,
+.calculation-card,
+.complaint-message,
+.charge-mode-toggle {
+  background: #fffaf2;
+  border-color: #f3e7d7;
+}
+
+.secondary-button,
+.ghost-button {
+  background: #fdf0dc;
+  border-color: rgba(194, 82, 31, 0.18);
+  color: #6b4a2c;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .secondary-button:hover:not(:disabled),
+  .ghost-button:hover:not(:disabled) {
+    background: #fbe6c9;
+    border-color: rgba(194, 82, 31, 0.3);
+  }
+}
+
+/* --- Buttons: rounded, warm ----------------------------------------------- */
+
+.primary-button,
+.secondary-button,
+.danger-button,
+.ghost-button,
+.secondary-link-button {
+  border-radius: 999px;
+}
+
+.primary-button {
+  background: linear-gradient(135deg, #e07a2a, #c2521f);
+  box-shadow:
+    0 1px 2px rgba(194, 82, 31, 0.22),
+    0 8px 20px rgba(194, 82, 31, 0.26);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary-button:hover:not(:disabled) {
+    box-shadow: 0 14px 30px rgba(194, 82, 31, 0.32);
+  }
+}
+
+.charge-mode-toggle button.active {
+  background: linear-gradient(135deg, #e07a2a, #c2521f);
+  box-shadow: 0 8px 18px rgba(194, 82, 31, 0.22);
+}
+
+/* --- Hero surfaces -------------------------------------------------------- */
+
+/* The amount a resident owes should read like a bill on paper, not a dark
+   dashboard widget. */
+.owner-hero {
+  background: linear-gradient(155deg, #ffffff, #fffaf1);
+  border: 1px solid #f0e2cf;
+  color: var(--foreground);
+  box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.owner-hero::after {
+  display: none;
+}
+
+.owner-hero h2 {
+  color: #3a2a1c;
+}
+
+.owner-hero p {
+  color: #8c7963;
+}
+
+.owner-hero .eyebrow {
+  color: #b2652a;
+}
+
+.owner-hero .payment-control .field span,
+.owner-hero .payment-control-note {
+  color: #8c7963;
+}
+
+.owner-hero .payment-control input {
+  background: #fffdf9;
+}
+
+/* Marketing panels stay rich, but in espresso and terracotta. */
+.landing-hero,
+.auth-panel {
+  background: linear-gradient(140deg, #2a1a12 0%, #46281a 48%, #a9431a 100%);
+}
+
+.landing-hero::after,
+.auth-panel::after {
+  background:
+    radial-gradient(600px 320px at 86% 106%, rgba(240, 173, 78, 0.34), transparent 64%),
+    radial-gradient(500px 300px at 6% 102%, rgba(194, 82, 31, 0.3), transparent 62%);
+}
+
+.brand-mark,
+.avatar {
+  background: linear-gradient(135deg, #e07a2a, #c2521f);
+  box-shadow: 0 12px 28px rgba(194, 82, 31, 0.26);
+}
+
+.brand-mark {
+  background: #2a1a12;
+}
+
+.app-nav {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent), #241710;
+}
+
+.nav-button.active {
+  background: linear-gradient(135deg, rgba(224, 122, 42, 0.3), rgba(194, 82, 31, 0.24));
+}
+
+/* --- Stat cards ----------------------------------------------------------- */
+
+.tone-neutral {
+  background: #ffffff;
+}
+
+.tone-blue {
+  color: #9a5518;
+  background: linear-gradient(135deg, #fdeed7, #fbe3c4);
+}
+
+.tone-green {
+  color: #3f6b36;
+  background: linear-gradient(135deg, #e8f3dd, #dcecd0);
+}
+
+.tone-red {
+  color: #a93a2c;
+  background: linear-gradient(135deg, #fbe3dd, #f8d8d0);
+}
+
+.tone-amber {
+  color: #9a6a14;
+  background: linear-gradient(135deg, #fcf0cf, #fae6ba);
+}
+
+.stat-card {
+  color: #3a2a1c;
+  border-color: #f2e6d6;
+}
+
+.stat-card span,
+.stat-card small {
+  color: #7d6a55;
+}
+
+.status-pill {
+  background: #fdeed7;
+  color: #a9431a;
+}
+
+.status-pill.success {
+  background: #e3f0d8;
+  color: #3f6b36;
+}
+
+.status-pill.danger {
+  background: #fadbd3;
+  color: #a93a2c;
+}
+
+.verification-note {
+  color: #a9431a;
+  background: #fdf0dc;
+  border-color: rgba(194, 82, 31, 0.18);
+}
+
+.toast-success {
+  background: #e3f0d8;
+  color: #355c2e;
+}
+
+.toast-error {
+  background: #fadbd3;
+  color: #97332a;
+}
+
+.loading-line {
+  background: #f3e7d7;
+}
+
+.loading-line::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(224, 122, 42, 0.7) 45%,
+    rgba(194, 82, 31, 0.55) 62%,
+    transparent
+  );
+}
+
+/* --- Bottom navigation ---------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .bottom-nav {
+    background: rgba(255, 253, 249, 0.95);
+    border-top-color: #f0e2cf;
+    box-shadow: 0 -8px 28px rgba(82, 56, 26, 0.07);
+  }
+
+  .bottom-nav-button.active {
+    background: linear-gradient(135deg, rgba(224, 122, 42, 0.16), rgba(194, 82, 31, 0.12));
+    color: #a9431a;
+  }
+}
+
+/* ===========================================================================
+   Notice board
+   Its own warm key so a society announcement never reads as a bill.
+   ========================================================================= */
+
+.notice-board {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.notice-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notice-board-head .card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b2652a;
+}
+
+.notice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #fdf0dc, #fef8ef);
+  border: 1px solid #f2dcbd;
+  box-shadow: var(--shadow-soft);
+}
+
+.notice-card.standalone {
+  background: #ffffff;
+  border-color: #f2e6d6;
+}
+
+.notice-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f0ad4e, #d9741f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.notice-body {
+  min-width: 0;
+}
+
+.notice-body strong {
+  display: block;
+  font-size: 0.97rem;
+  letter-spacing: -0.015em;
+  color: #3a2a1c;
+}
+
+.notice-body p {
+  margin: 3px 0 0;
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: #7a6042;
+  /* Announcements are typed in a hurry; keep the line breaks they used. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notice-body span {
+  display: block;
+  margin-top: 7px;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: #a3886a;
+}
+
+.notice-pin-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fffaf2;
+  border: 1px solid #f3e7d7;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #6b4a2c;
+  cursor: pointer;
+}
+
+.notice-pin-toggle input {
+  width: 19px;
+  height: 19px;
+  accent-color: #c2521f;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .notice-card {
+    border-radius: 16px;
+    padding: 13px;
+  }
+
+  .notice-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 11px;
+  }
+}
+
+/* The stat cards stretched label and value to opposite ends of a tall box,
+   leaving a hole in the middle. Let them size to their content. */
+.stat-card {
+  min-height: 0;
+  align-content: start;
+  gap: 6px;
+}
+
+.stat-card strong {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .stat-card {
+    min-height: 0;
+    padding: 13px;
+  }
+}
+
+/* The outstanding amount is the headline of the screen. */
+.owner-hero h2 {
+  font-size: clamp(2.3rem, 9vw, 3.4rem);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}

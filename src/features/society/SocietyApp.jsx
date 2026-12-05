@@ -25,8 +25,10 @@ import {
   Home,
   LogOut,
   Mail,
+  Megaphone,
   MessageCircle,
   Phone,
+  Pin,
   Plus,
   ReceiptText,
   Search,
@@ -78,6 +80,7 @@ const iconMap = {
   history: History,
   home: Home,
   members: Users,
+  notices: Megaphone,
   payment: CreditCard,
   profile: User,
 };
@@ -92,6 +95,7 @@ const ADMIN_TITLES = {
   history: "Payment records",
   excel: "Reports",
   complaints: "Service requests",
+  notices: "Society notices",
   account: "My account",
 };
 
@@ -103,6 +107,7 @@ const OWNER_TITLES = {
   profile: "Account",
   editProfile: "Edit account",
   support: "Support request",
+  notices: "Society notices",
 };
 
 function Icon({ name, size = 18 }) {
@@ -129,6 +134,25 @@ function paymentTotal(payments = [], status) {
       status === "paid" ? payment.status === "paid" : payment.status !== "paid",
     )
     .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+}
+
+// "2 days ago" reads better than a date on a noticeboard.
+function timeAgo(value) {
+  const then = new Date(value).getTime();
+
+  if (!Number.isFinite(then)) return "";
+
+  const days = Math.floor((Date.now() - then) / 86400000);
+
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 14) return "Last week";
+
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 function paymentLabel(payment) {
@@ -1354,6 +1378,204 @@ function ComplaintsScreen({ complaints, loadComplaints }) {
   );
 }
 
+// What residents see on their home screen. Capped at two so the noticeboard
+// never pushes the amount they owe off the screen.
+function NoticeBoard({ notices = [], onSeeAll }) {
+  if (notices.length === 0) return null;
+
+  const shown = notices.slice(0, 2);
+
+  return (
+    <section className="notice-board">
+      <div className="notice-board-head">
+        <p className="card-kicker">
+          <Megaphone aria-hidden="true" size={14} strokeWidth={2.4} />
+          Society notices
+        </p>
+        {notices.length > shown.length && onSeeAll && (
+          <button className="text-button inline" onClick={onSeeAll} type="button">
+            See all {notices.length}
+          </button>
+        )}
+      </div>
+
+      {shown.map((notice) => (
+        <article className="notice-card" key={notice._id}>
+          <div className="notice-icon" aria-hidden="true">
+            {notice.pinned ? (
+              <Pin size={15} strokeWidth={2.4} />
+            ) : (
+              <Megaphone size={15} strokeWidth={2.4} />
+            )}
+          </div>
+          <div className="notice-body">
+            <strong>{notice.title}</strong>
+            <p>{notice.message}</p>
+            <span>
+              {notice.postedBy || "Society office"} · {timeAgo(notice.date)}
+            </span>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function AllNoticesScreen({ notices = [], setPage, refreshing }) {
+  return (
+    <>
+      <BackButton onClick={() => setPage("dashboard")} />
+      <section className="list-grid">
+        {notices.map((notice) => (
+          <article className="notice-card standalone" key={notice._id}>
+            <div className="notice-icon" aria-hidden="true">
+              {notice.pinned ? (
+                <Pin size={15} strokeWidth={2.4} />
+              ) : (
+                <Megaphone size={15} strokeWidth={2.4} />
+              )}
+            </div>
+            <div className="notice-body">
+              <strong>{notice.title}</strong>
+              <p>{notice.message}</p>
+              <span>
+                {notice.postedBy || "Society office"} · {timeAgo(notice.date)}
+              </span>
+            </div>
+          </article>
+        ))}
+        {notices.length === 0 && !refreshing && (
+          <EmptyState
+            title="No notices right now"
+            text="Announcements from the society office will appear here."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+
+// Admin side: write one, pin it, let it expire, or remove it.
+function NoticesScreen({ notices, postNotice, togglePin, removeNotice, busy, reload }) {
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [pinned, setPinned] = useState(false);
+
+  const submit = async () => {
+    const ok = await postNotice({ title, message, expiresAt, pinned });
+
+    if (ok) {
+      setTitle("");
+      setMessage("");
+      setExpiresAt("");
+      setPinned(false);
+    }
+  };
+
+  return (
+    <>
+      <section className="form-panel">
+        <h2>Post a notice</h2>
+        <TextField
+          label="Title"
+          value={title}
+          onChange={setTitle}
+          placeholder="Water tank cleaning"
+        />
+        <TextareaField
+          label="Message"
+          value={message}
+          onChange={setMessage}
+          placeholder="Sunday 8am. Supply will be off until about noon."
+        />
+        <TextField
+          label="Hide after (optional)"
+          value={expiresAt}
+          onChange={setExpiresAt}
+          type="date"
+        />
+        <label className="notice-pin-toggle">
+          <input
+            checked={pinned}
+            onChange={(event) => setPinned(event.target.checked)}
+            type="checkbox"
+          />
+          <span>Pin to the top until I remove it</span>
+        </label>
+        <button
+          className="primary-button full"
+          disabled={busy || !title.trim() || !message.trim()}
+          onClick={submit}
+          type="button"
+        >
+          <Send aria-hidden="true" size={18} strokeWidth={2.3} />
+          {busy ? "Posting..." : "Post notice"}
+        </button>
+      </section>
+
+      <div className="quick-actions">
+        <button className="secondary-button" onClick={reload} type="button">
+          <Bell aria-hidden="true" size={18} strokeWidth={2.3} />
+          Refresh
+        </button>
+      </div>
+
+      <section className="list-grid">
+        {notices.map((notice) => {
+          const expired =
+            notice.expiresAt && new Date(notice.expiresAt).getTime() < Date.now();
+
+          return (
+            <article className="member-card" key={notice._id}>
+              <div>
+                <p className="card-kicker">
+                  {notice.postedBy || "Society office"} · {timeAgo(notice.date)}
+                </p>
+                <h2>{notice.title}</h2>
+                <p className="complaint-message">{notice.message}</p>
+              </div>
+              <div className="member-meta">
+                {notice.pinned && <span className="status-pill">Pinned</span>}
+                {expired && <span className="status-pill danger">Expired</span>}
+                {!notice.pinned && !expired && (
+                  <span className="status-pill success">Live</span>
+                )}
+              </div>
+              <div className="button-row">
+                <button
+                  className="secondary-button slim"
+                  disabled={busy}
+                  onClick={() => togglePin(notice)}
+                  type="button"
+                >
+                  <Pin aria-hidden="true" size={16} strokeWidth={2.3} />
+                  {notice.pinned ? "Unpin" : "Pin to top"}
+                </button>
+                <button
+                  className="danger-button slim"
+                  disabled={busy}
+                  onClick={() => removeNotice(notice)}
+                  type="button"
+                >
+                  <Trash2 aria-hidden="true" size={16} strokeWidth={2.3} />
+                  Remove
+                </button>
+              </div>
+            </article>
+          );
+        })}
+        {notices.length === 0 && (
+          <EmptyState
+            title="No notices yet"
+            text="Anything you post here shows on every resident's home screen."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+
 function PaymentAmountControl({ payment, maxAmount, payNow }) {
   const [amount, setAmount] = useState("");
   const numericAmount = Number(amount);
@@ -1392,7 +1614,7 @@ function PaymentAmountControl({ payment, maxAmount, payNow }) {
   );
 }
 
-function OwnerDashboard({ data, setPage, payNow }) {
+function OwnerDashboard({ data, setPage, payNow, notices = [] }) {
   const payablePayments = [...(data?.current || []), ...(data?.due || [])].filter(
     (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
   );
@@ -1411,9 +1633,14 @@ function OwnerDashboard({ data, setPage, payNow }) {
     <>
       <section className="owner-hero">
         <div>
-          <p className="eyebrow">Flat {data?.flatNumber || "--"}</p>
-          <h2>{data?.name || "Owner"}</h2>
-          <p>{pendingTotal > 0 ? `${money(pendingTotal)} outstanding` : "All dues are settled"}</p>
+          {/* The amount owed is the reason anyone opens this app, so it gets
+              the big type. The name and flat identify the account above it. */}
+          <p className="eyebrow">
+            Flat {data?.flatNumber || "--"}
+            {data?.name ? ` · ${data.name}` : ""}
+          </p>
+          <h2>{money(pendingTotal)}</h2>
+          <p>{pendingTotal > 0 ? "Outstanding maintenance" : "All dues are settled"}</p>
         </div>
         {dashboardPayment ? (
           <PaymentAmountControl maxAmount={pendingTotal} payNow={payNow} payment={dashboardPayment} />
@@ -1429,28 +1656,9 @@ function OwnerDashboard({ data, setPage, payNow }) {
         <StatCard label="Outstanding" value={money(pendingTotal)} tone="red" action={() => setPage("due")} />
         <StatCard label="Current dues" value={currentCount} tone="blue" action={() => setPage("payment")} />
         <StatCard label="Paid amount" value={money(paidTotal)} tone="green" action={() => setPage("history")} />
-        <StatCard label="Account" value="View" tone="amber" action={() => setPage("profile")} />
       </section>
 
-      <section className="panel chart-panel small">
-        <div className="panel-heading">
-          <h2>Account summary</h2>
-        </div>
-        <Bar
-          data={{
-            labels: ["Paid", "Outstanding"],
-            datasets: [
-              {
-                label: "Amount",
-                data: [paidTotal, pendingTotal],
-                backgroundColor: ["#16a34a", "#dc2626"],
-                borderRadius: 8,
-              },
-            ],
-          }}
-          options={chartOptions}
-        />
-      </section>
+      <NoticeBoard notices={notices} onSeeAll={() => setPage("notices")} />
 
       <section className="panel">
         <div className="panel-heading">
@@ -1761,6 +1969,8 @@ export default function SocietyApp() {
   const [data, setData] = useState(null);
   const [payments, setPayments] = useState([]);
   const [complaints, setComplaints] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [adminNotices, setAdminNotices] = useState([]);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [runtimeRazorpayKey, setRuntimeRazorpayKey] = useState("");
 
@@ -1837,6 +2047,31 @@ export default function SocietyApp() {
     setComplaints(Array.isArray(response) ? response : []);
   }, [token]);
 
+  // Residents see the live ones; admins also see what has expired so they
+  // can clear it out. A failure here must never block the dashboard, so the
+  // list just stays empty.
+  const loadNotices = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const response = await apiRequest("/notices", { token });
+      setNotices(Array.isArray(response) ? response : []);
+    } catch {
+      setNotices([]);
+    }
+  }, [token]);
+
+  const loadAdminNotices = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const response = await apiRequest("/admin/notices", { token });
+      setAdminNotices(Array.isArray(response) ? response : []);
+    } catch {
+      setAdminNotices([]);
+    }
+  }, [token]);
+
   const loadData = useCallback(async () => {
     if (!token || !role) return;
 
@@ -1855,6 +2090,10 @@ export default function SocietyApp() {
           await loadComplaints();
         }
 
+        if (page === "notices") {
+          await loadAdminNotices();
+        }
+
         if (page === "account") {
           const me = await apiRequest("/me", { token });
           setAdminProfile(me);
@@ -1868,13 +2107,14 @@ export default function SocietyApp() {
         setData(dashboard);
         setEditPhone(dashboard?.phone || "");
         setEditEmail(dashboard?.email || "");
+        await loadNotices();
       }
     } catch (error) {
       notify(error.message || "Unable to load data", "error");
     } finally {
       setRefreshing(false);
     }
-  }, [loadComplaints, notify, page, role, token]);
+  }, [loadAdminNotices, loadComplaints, loadNotices, notify, page, role, token]);
 
   useEffect(() => {
     // Start the API booting straight away — it may have been asleep, and the
@@ -2333,6 +2573,72 @@ export default function SocietyApp() {
       await loadData();
     } catch (error) {
       notify(error.message || "Due could not be deleted", "error");
+    }
+  };
+
+  const postNotice = async ({ title, message, expiresAt, pinned }) => {
+    if (!title.trim() || !message.trim()) {
+      notify("Give the notice a title and a message", "error");
+      return false;
+    }
+
+    setBusy(true);
+    try {
+      await apiRequest("/admin/notice", {
+        method: "POST",
+        token,
+        body: {
+          title,
+          message,
+          pinned,
+          // The date input gives a plain day; treat it as end of that day so
+          // a notice set to hide "on the 10th" still shows all through it.
+          expiresAt: expiresAt ? `${expiresAt}T23:59:59` : null,
+        },
+      });
+      notify("Notice posted");
+      await loadAdminNotices();
+      return true;
+    } catch (error) {
+      notify(error.message || "Notice could not be posted", "error");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleNoticePin = async (notice) => {
+    setBusy(true);
+    try {
+      await apiRequest(`/admin/notice/${notice._id}`, {
+        method: "PUT",
+        token,
+        body: { pinned: !notice.pinned },
+      });
+      notify(notice.pinned ? "Notice unpinned" : "Notice pinned to the top");
+      await loadAdminNotices();
+    } catch (error) {
+      notify(error.message || "Notice could not be updated", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeNotice = async (notice) => {
+    if (!window.confirm(`Remove the notice "${notice.title}"?`)) return;
+
+    setBusy(true);
+    try {
+      await apiRequest(`/admin/notice/${notice._id}`, {
+        method: "DELETE",
+        token,
+      });
+      notify("Notice removed");
+      await loadAdminNotices();
+    } catch (error) {
+      notify(error.message || "Notice could not be removed", "error");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -2882,6 +3188,17 @@ export default function SocietyApp() {
           <ComplaintsScreen complaints={complaints} loadComplaints={loadComplaints} />
         )}
 
+        {role === "admin" && page === "notices" && (
+          <NoticesScreen
+            notices={adminNotices}
+            postNotice={postNotice}
+            togglePin={toggleNoticePin}
+            removeNotice={removeNotice}
+            busy={busy}
+            reload={loadAdminNotices}
+          />
+        )}
+
         {role === "admin" && page === "account" && (
           <AdminAccount
             profile={adminProfile}
@@ -2902,7 +3219,20 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "dashboard" && (
-          <OwnerDashboard data={ownerData} payNow={payNow} setPage={setPage} />
+          <OwnerDashboard
+            data={ownerData}
+            payNow={payNow}
+            setPage={setPage}
+            notices={notices}
+          />
+        )}
+
+        {role === "owner" && page === "notices" && (
+          <AllNoticesScreen
+            notices={notices}
+            setPage={setPage}
+            refreshing={refreshing}
+          />
         )}
 
         {role === "owner" && page === "payment" && (
