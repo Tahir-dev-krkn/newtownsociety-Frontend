@@ -2244,3 +2244,17 @@ body {
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
+
+/* The header mark and the name read as one lockup: the door, then the
+   society name over a tracked, quieter line. */
+.brand-subtitle {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+
+.brand-mark {
+  background: #2a1a12;
+  box-shadow: 0 8px 20px rgba(42, 26, 18, 0.22);
+}
