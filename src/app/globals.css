@@ -2258,3 +2258,29 @@ body {
   background: #2a1a12;
   box-shadow: 0 8px 20px rgba(42, 26, 18, 0.22);
 }
+
+/* Receipt download sits under the amount, so the row still reads
+   amount-first and the action is secondary to it. */
+.receipt-cell {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+
+.receipt-button {
+  min-height: 34px;
+  border-radius: 999px;
+  padding: 0 13px;
+  font-size: 0.78rem;
+  box-shadow: none;
+}
+
+.payment-row .receipt-button {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .receipt-cell {
+    justify-items: start;
+  }
+}
