@@ -15,14 +15,18 @@ import {
   AlertCircle,
   ArrowLeft,
   Bell,
+  BellOff,
   CheckCircle2,
+  Clock,
   CreditCard,
+  DoorOpen,
   Download,
   Edit3,
   FileSpreadsheet,
   Gauge,
   History,
   Home,
+  LogIn,
   LogOut,
   Mail,
   Megaphone,
@@ -40,6 +44,7 @@ import {
   UserPlus,
   Users,
   WalletCards,
+  X,
 } from "lucide-react";
 import {
   apiRequest,
@@ -48,7 +53,16 @@ import {
   wakeServer,
   COLD_START_TIMEOUT_MS,
 } from "./api";
-import { ADMIN_NAV, MONTHS, OWNER_NAV, RAZORPAY_KEY, YEARS } from "./constants";
+import {
+  ADMIN_NAV,
+  GUARD_NAV,
+  MONTHS,
+  OWNER_NAV,
+  RAZORPAY_KEY,
+  VISITOR_PURPOSES,
+  YEARS,
+} from "./constants";
+import { disablePush, enablePush, pushPermission, pushSubscribed, pushSupported } from "./push";
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
@@ -77,6 +91,7 @@ const iconMap = {
   dashboard: Gauge,
   due: AlertCircle,
   export: FileSpreadsheet,
+  gate: DoorOpen,
   history: History,
   home: Home,
   members: Users,
@@ -97,6 +112,8 @@ const ADMIN_TITLES = {
   complaints: "Service requests",
   notices: "Society notices",
   account: "My account",
+  gateRegister: "Gate register",
+  gateGuards: "Gate staff",
 };
 
 const OWNER_TITLES = {
@@ -108,6 +125,13 @@ const OWNER_TITLES = {
   editProfile: "Edit account",
   support: "Support request",
   notices: "Society notices",
+  visitors: "My gate",
+};
+
+const GUARD_TITLES = {
+  gateBoard: "The gate",
+  gateArrive: "Log an arrival",
+  profile: "Account",
 };
 
 function Icon({ name, size = 18 }) {
@@ -1576,6 +1600,527 @@ function NoticesScreen({ notices, postNotice, togglePin, removeNotice, busy, rel
   );
 }
 
+/* ============================================================== THE GATE */
+
+const VISIT_TONE = {
+  WAITING: "warn",
+  EXPECTED: "info",
+  INSIDE: "good",
+  LEFT: "neutral",
+  DENIED: "bad",
+  LAPSED: "neutral",
+};
+
+function visitLine(visit) {
+  const bits = [visit.purposeLabel];
+  if (visit.company) bits.push(visit.company);
+  if (visit.partySize > 1) bits.push(`${visit.partySize} people`);
+  if (visit.vehicleNumber) bits.push(visit.vehicleNumber);
+  return bits.filter(Boolean).join(" · ");
+}
+
+function VisitCard({ visit, children, showFlat = false }) {
+  return (
+    <article className={`visit-card tone-${VISIT_TONE[visit.status] || "neutral"}`}>
+      <div className="visit-head">
+        <div>
+          <strong>{visit.visitorName}</strong>
+          <p>{visitLine(visit)}</p>
+        </div>
+        <span className="visit-status">{visit.statusLabel}</span>
+      </div>
+
+      <p className="visit-meta">
+        {showFlat && <>Flat {visit.flatNumber} · </>}
+        {visit.visitNumber} · {timeAgo(visit.loggedAt)}
+        {visit.overstaying && <strong className="visit-flag"> · inside over 12 hours</strong>}
+      </p>
+
+      {visit.overrideReason && (
+        <p className="visit-override">
+          Let in without an answer by {visit.overrideBy} — &ldquo;{visit.overrideReason}&rdquo;
+        </p>
+      )}
+
+      {children && <div className="visit-actions">{children}</div>}
+    </article>
+  );
+}
+
+/**
+ * The one thing a resident must not miss. Sits at the top of their home screen
+ * whenever somebody is standing at the barrier waiting on them.
+ */
+function GateAlert({ waiting = [], onOpen }) {
+  if (waiting.length === 0) return null;
+  const first = waiting[0];
+
+  return (
+    <button className="gate-alert" onClick={onOpen} type="button">
+      <span className="gate-alert-icon" aria-hidden="true">
+        <DoorOpen size={20} strokeWidth={2.4} />
+      </span>
+      <span className="gate-alert-body">
+        <strong>
+          {waiting.length === 1
+            ? `${first.visitorName} is at the gate`
+            : `${waiting.length} people are at the gate`}
+        </strong>
+        <span>{waiting.length === 1 ? visitLine(first) : "Tap to answer"}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Turning the buzz on for this phone. Honest about the cases where it cannot work. */
+function NotificationToggle({ token, notify }) {
+  const [state, setState] = useState("checking");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!pushSupported()) {
+        if (alive) setState("unsupported");
+        return;
+      }
+      if (pushPermission() === "denied") {
+        if (alive) setState("blocked");
+        return;
+      }
+      const on = await pushSubscribed();
+      if (alive) setState(on ? "on" : "off");
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (state === "on") {
+        const result = await disablePush(token);
+        if (result.ok) {
+          setState("off");
+          notify("Gate alerts are off on this phone.");
+        } else {
+          notify(result.reason, "error");
+        }
+      } else {
+        const result = await enablePush(token);
+        if (result.ok) {
+          setState("on");
+          notify("This phone will now buzz when somebody is at your gate.");
+        } else {
+          setState(pushPermission() === "denied" ? "blocked" : "off");
+          notify(result.reason, "error");
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (state === "checking") return null;
+
+  if (state === "unsupported" || state === "blocked") {
+    return (
+      <p className="gate-note">
+        <BellOff aria-hidden="true" size={14} strokeWidth={2.4} />
+        {state === "blocked"
+          ? "Alerts are blocked for this site in your browser settings. You will still see visitors here."
+          : "This phone cannot show gate alerts. You will still see visitors here."}
+      </p>
+    );
+  }
+
+  return (
+    <button className={`gate-toggle${state === "on" ? " is-on" : ""}`} onClick={toggle} disabled={busy} type="button">
+      {state === "on" ? <Bell aria-hidden="true" size={15} strokeWidth={2.4} /> : <BellOff aria-hidden="true" size={15} strokeWidth={2.4} />}
+      <span>
+        <strong>{state === "on" ? "Gate alerts are on" : "Turn on gate alerts"}</strong>
+        <small>
+          {state === "on"
+            ? "This phone buzzes when somebody arrives for your flat."
+            : "Be told the moment somebody arrives, even with the app closed."}
+        </small>
+      </span>
+    </button>
+  );
+}
+
+/** "My sister is coming at four" — so she walks straight in. */
+function ExpectVisitorForm({ expectVisitor, busy }) {
+  const [visitorName, setVisitorName] = useState("");
+  const [visitorPhone, setVisitorPhone] = useState("");
+  const [purpose, setPurpose] = useState("GUEST");
+  const [expectedFrom, setExpectedFrom] = useState("");
+  const [expectedTo, setExpectedTo] = useState("");
+
+  const submit = async () => {
+    const ok = await expectVisitor({ visitorName, visitorPhone, purpose, expectedFrom, expectedTo });
+    if (ok) {
+      setVisitorName("");
+      setVisitorPhone("");
+      setPurpose("GUEST");
+      setExpectedFrom("");
+      setExpectedTo("");
+    }
+  };
+
+  return (
+    <section className="form-panel">
+      <p className="card-kicker">
+        <UserPlus aria-hidden="true" size={14} strokeWidth={2.4} />
+        Expecting somebody
+      </p>
+      <p className="card-hint">
+        Tell the gate before they arrive and they walk straight in, without your phone ringing.
+      </p>
+
+      <TextField label="Who is coming" value={visitorName} onChange={setVisitorName} placeholder="A first name is enough" />
+      <TextField label="Their phone (optional)" value={visitorPhone} onChange={setVisitorPhone} placeholder="10 digits" />
+
+      <SelectField label="What for" value={purpose} onChange={setPurpose}>
+        {VISITOR_PURPOSES.map((p) => (
+          <option key={p.value} value={p.value}>
+            {p.label}
+          </option>
+        ))}
+      </SelectField>
+
+      <div className="field-row">
+        <TextField label="From" value={expectedFrom} onChange={setExpectedFrom} type="datetime-local" />
+        <TextField label="Until" value={expectedTo} onChange={setExpectedTo} type="datetime-local" />
+      </div>
+      <p className="card-hint">Leave the times blank for the rest of today.</p>
+
+      <button className="primary-button" onClick={submit} disabled={busy} type="button">
+        {busy ? "Telling the gate..." : "Tell the gate"}
+      </button>
+    </section>
+  );
+}
+
+/** A resident's own gate: who is waiting, who is expected, who came this fortnight. */
+function VisitorsScreen({ gate, decide, expectVisitor, cancelExpected, busy, token, notify, refreshing }) {
+  const atGate = gate.atGate || [];
+  const expected = gate.expected || [];
+  const inside = gate.inside || [];
+  const earlier = gate.earlier || [];
+
+  return (
+    <>
+      <NotificationToggle token={token} notify={notify} />
+
+      {atGate.length > 0 && (
+        <section className="list-grid">
+          <p className="section-kicker">At your gate now</p>
+          {atGate.map((visit) => (
+            <VisitCard visit={visit} key={visit.id}>
+              <button className="primary-button slim" onClick={() => decide(visit.id, true)} disabled={busy} type="button">
+                <LogIn aria-hidden="true" size={15} strokeWidth={2.4} /> Let them in
+              </button>
+              <button className="ghost-button slim danger" onClick={() => decide(visit.id, false)} disabled={busy} type="button">
+                <X aria-hidden="true" size={15} strokeWidth={2.4} /> Turn away
+              </button>
+            </VisitCard>
+          ))}
+        </section>
+      )}
+
+      {inside.length > 0 && (
+        <section className="list-grid">
+          <p className="section-kicker">Inside</p>
+          {inside.map((visit) => (
+            <VisitCard visit={visit} key={visit.id} />
+          ))}
+        </section>
+      )}
+
+      {expected.length > 0 && (
+        <section className="list-grid">
+          <p className="section-kicker">Expected</p>
+          {expected.map((visit) => (
+            <VisitCard visit={visit} key={visit.id}>
+              <button className="ghost-button slim danger" onClick={() => cancelExpected(visit.id)} disabled={busy} type="button">
+                <Trash2 aria-hidden="true" size={15} strokeWidth={2.4} /> Cancel the pass
+              </button>
+            </VisitCard>
+          ))}
+        </section>
+      )}
+
+      <ExpectVisitorForm expectVisitor={expectVisitor} busy={busy} />
+
+      <section className="list-grid">
+        <p className="section-kicker">Earlier</p>
+        {earlier.map((visit) => (
+          <VisitCard visit={visit} key={visit.id} />
+        ))}
+        {earlier.length === 0 && !refreshing && (
+          <EmptyState title="Nobody yet" text="Visitors logged at the gate for your flat will appear here." />
+        )}
+      </section>
+    </>
+  );
+}
+
+/** The guard's one screen: who is waiting, who is in, who is expected today. */
+function GuardBoardScreen({ board, override, markLeave, busy, setPage, refreshing }) {
+  const waiting = board.waiting || [];
+  const inside = board.inside || [];
+  const expected = board.expected || [];
+  const [overrideFor, setOverrideFor] = useState(null);
+  const [reason, setReason] = useState("");
+
+  const submitOverride = async () => {
+    const ok = await override(overrideFor, reason);
+    if (ok) {
+      setOverrideFor(null);
+      setReason("");
+    }
+  };
+
+  return (
+    <>
+      <button className="primary-button" onClick={() => setPage("gateArrive")} type="button">
+        <Plus aria-hidden="true" size={16} strokeWidth={2.4} /> Somebody is at the gate
+      </button>
+
+      <section className="list-grid">
+        <p className="section-kicker">Waiting on the flat</p>
+        {waiting.map((visit) => (
+          <VisitCard visit={visit} key={visit.id} showFlat>
+            {overrideFor === visit.id ? (
+              <div className="override-box">
+                <TextField
+                  label="Why are you letting them in without an answer?"
+                  value={reason}
+                  onChange={setReason}
+                  placeholder="Doctor, flat not answering"
+                />
+                <p className="card-hint">This goes on the day&rsquo;s register with your name.</p>
+                <div className="visit-actions">
+                  <button className="primary-button slim" onClick={submitOverride} disabled={busy} type="button">
+                    Let them in
+                  </button>
+                  <button className="ghost-button slim" onClick={() => setOverrideFor(null)} type="button">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button className="ghost-button slim" onClick={() => setOverrideFor(visit.id)} type="button">
+                Let in without an answer
+              </button>
+            )}
+          </VisitCard>
+        ))}
+        {waiting.length === 0 && !refreshing && (
+          <EmptyState title="Nobody waiting" text="Visitors whose flat has not answered yet will appear here." />
+        )}
+      </section>
+
+      <section className="list-grid">
+        <p className="section-kicker">Inside</p>
+        {inside.map((visit) => (
+          <VisitCard visit={visit} key={visit.id} showFlat>
+            <button className="ghost-button slim" onClick={() => markLeave(visit.id)} disabled={busy} type="button">
+              <LogOut aria-hidden="true" size={15} strokeWidth={2.4} /> They have gone
+            </button>
+          </VisitCard>
+        ))}
+        {inside.length === 0 && !refreshing && <EmptyState title="Nobody inside" text="Visitors let in will appear here until you mark them out." />}
+      </section>
+
+      {expected.length > 0 && (
+        <section className="list-grid">
+          <p className="section-kicker">Expected today</p>
+          {expected.map((visit) => (
+            <VisitCard visit={visit} key={visit.id} showFlat />
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Logging an arrival. The one screen a guard uses most, so it stays short. */
+function GateArriveScreen({ logArrival, busy, setPage, outcome, clearOutcome }) {
+  const [flatNumber, setFlatNumber] = useState("");
+  const [visitorName, setVisitorName] = useState("");
+  const [visitorPhone, setVisitorPhone] = useState("");
+  const [purpose, setPurpose] = useState("GUEST");
+  const [company, setCompany] = useState("");
+  const [vehicleNumber, setVehicleNumber] = useState("");
+  const [partySize, setPartySize] = useState("1");
+
+  const submit = async () => {
+    const ok = await logArrival({ flatNumber, visitorName, visitorPhone, purpose, company, vehicleNumber, partySize });
+    if (ok) {
+      setFlatNumber("");
+      setVisitorName("");
+      setVisitorPhone("");
+      setPurpose("GUEST");
+      setCompany("");
+      setVehicleNumber("");
+      setPartySize("1");
+    }
+  };
+
+  return (
+    <>
+      <BackButton onClick={() => setPage("gateBoard")} label="The gate" />
+
+      {outcome && (
+        <section className={`gate-outcome ${outcome.headline === "LET THEM IN" ? "is-in" : "is-wait"}`}>
+          <strong>{outcome.headline}</strong>
+          <p>{outcome.detail}</p>
+          {outcome.headline !== "LET THEM IN" && !outcome.hasApp && (
+            <p className="gate-outcome-note">
+              Nobody in that flat has the app open on a phone. Ring them instead.
+            </p>
+          )}
+          <button className="ghost-button slim" onClick={clearOutcome} type="button">
+            Next visitor
+          </button>
+        </section>
+      )}
+
+      <section className="form-panel">
+        <TextField label="Which flat" value={flatNumber} onChange={setFlatNumber} placeholder="B-402" />
+        <TextField label="Visitor's name" value={visitorName} onChange={setVisitorName} placeholder="As they say it" />
+
+        <SelectField label="What for" value={purpose} onChange={setPurpose}>
+          {VISITOR_PURPOSES.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </SelectField>
+
+        <TextField label="Their phone (optional)" value={visitorPhone} onChange={setVisitorPhone} placeholder="10 digits" />
+        <TextField label="Company (optional)" value={company} onChange={setCompany} placeholder="Amazon, Swiggy" />
+
+        <div className="field-row">
+          <TextField label="Vehicle (optional)" value={vehicleNumber} onChange={setVehicleNumber} placeholder="WB 53 ..." />
+          <TextField label="How many" value={partySize} onChange={setPartySize} type="number" />
+        </div>
+
+        <button className="primary-button" onClick={submit} disabled={busy} type="button">
+          {busy ? "Asking the flat..." : "Log them at the gate"}
+        </button>
+      </section>
+    </>
+  );
+}
+
+/** Adding a guard. They sign in with this ID on the same app. */
+function AddGuardForm({ addGuard, busy }) {
+  const [name, setName] = useState("");
+  const [guardId, setGuardId] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+
+  const submit = async () => {
+    const ok = await addGuard({ name, guardId, phone, password });
+    if (ok) {
+      setName("");
+      setGuardId("");
+      setPhone("");
+      setPassword("");
+    }
+  };
+
+  return (
+    <section className="form-panel">
+      <p className="card-kicker">
+        <ShieldCheck aria-hidden="true" size={14} strokeWidth={2.4} />
+        Add a guard
+      </p>
+      <p className="card-hint">
+        They sign in on this app with the ID and first password you give here, and see only the
+        gate — never dues, payments or the resident list.
+      </p>
+
+      <TextField label="Guard's name" value={name} onChange={setName} placeholder="Night Guard" />
+      <TextField label="Guard ID" value={guardId} onChange={setGuardId} placeholder="GUARD-1" />
+      <TextField label="Phone (optional)" value={phone} onChange={setPhone} placeholder="10 digits" />
+      <TextField label="First password" value={password} onChange={setPassword} type="password" placeholder="At least 8 characters" />
+
+      <button className="primary-button" onClick={submit} disabled={busy} type="button">
+        {busy ? "Adding..." : "Add guard"}
+      </button>
+    </section>
+  );
+}
+
+/** The admin's view of the gate: a day at a time, every override signed. */
+function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, refreshing }) {
+  const counts = (register && register.counts) || {};
+  const visits = (register && register.visits) || [];
+  const stillInside = (register && register.stillInsideFromEarlier) || [];
+
+  return (
+    <>
+      <section className="form-panel">
+        <TextField label="Which day" value={day} onChange={setDay} type="date" />
+      </section>
+
+      <section className="stats-grid">
+        <StatCard label="Visitors" value={counts.visitors ?? 0} />
+        <StatCard label="Inside now" value={counts.inside ?? 0} tone={counts.inside ? "amber" : "neutral"} />
+        <StatCard label="Turned away" value={counts.turnedAway ?? 0} />
+        <StatCard
+          label="Let in without asking"
+          value={counts.letInWithoutAsking ?? 0}
+          tone={counts.letInWithoutAsking ? "amber" : "neutral"}
+        />
+      </section>
+
+      {stillInside.length > 0 && (
+        <section className="list-grid">
+          <p className="section-kicker">Still inside from an earlier day</p>
+          {stillInside.map((visit) => (
+            <VisitCard visit={visit} key={visit.id} showFlat />
+          ))}
+        </section>
+      )}
+
+      <section className="list-grid">
+        <p className="section-kicker">The day&rsquo;s register</p>
+        {visits.map((visit) => (
+          <VisitCard visit={visit} key={visit.id} showFlat />
+        ))}
+        {visits.length === 0 && !refreshing && (
+          <EmptyState title="Nothing logged" text="Arrivals logged at the gate on this day will appear here." />
+        )}
+      </section>
+
+      <AddGuardForm addGuard={addGuard} busy={busy} />
+
+      {guards.length > 0 && (
+        <section className="list-grid">
+          <p className="section-kicker">Gate staff</p>
+          {guards.map((guard) => (
+            <article className="form-panel row-card" key={guard.id}>
+              <div>
+                <strong>{guard.name}</strong>
+                <p>
+                  {guard.guardId}
+                  {guard.phone ? ` · ${guard.phone}` : ""}
+                </p>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+
 function PaymentAmountControl({ payment, maxAmount, payNow }) {
   const [amount, setAmount] = useState("");
   const numericAmount = Number(amount);
@@ -1614,7 +2159,7 @@ function PaymentAmountControl({ payment, maxAmount, payNow }) {
   );
 }
 
-function OwnerDashboard({ data, setPage, payNow, notices = [], downloadReceipt, receiptBusyId }) {
+function OwnerDashboard({ data, setPage, payNow, notices = [], downloadReceipt, receiptBusyId, atGate = [] }) {
   const payablePayments = [...(data?.current || []), ...(data?.due || [])].filter(
     (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
   );
@@ -1631,6 +2176,10 @@ function OwnerDashboard({ data, setPage, payNow, notices = [], downloadReceipt, 
 
   return (
     <>
+      {/* Somebody standing at the barrier outranks everything else on this screen,
+          including the money — they are waiting on an answer right now. */}
+      <GateAlert waiting={atGate} onOpen={() => setPage("visitors")} />
+
       <section className="owner-hero">
         <div>
           {/* The amount owed is the reason anyone opens this app, so it gets
@@ -1999,6 +2548,15 @@ export default function SocietyApp() {
   const [complaints, setComplaints] = useState([]);
   const [notices, setNotices] = useState([]);
   const [adminNotices, setAdminNotices] = useState([]);
+
+  // The gate. `gate` is the resident's own flat, `board` is the guard's screen,
+  // `register` is the admin's day.
+  const [gate, setGate] = useState({});
+  const [board, setBoard] = useState({});
+  const [register, setRegister] = useState(null);
+  const [guards, setGuards] = useState([]);
+  const [registerDay, setRegisterDay] = useState("");
+  const [arriveOutcome, setArriveOutcome] = useState(null);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [runtimeRazorpayKey, setRuntimeRazorpayKey] = useState("");
 
@@ -2100,6 +2658,215 @@ export default function SocietyApp() {
     }
   }, [token]);
 
+  // ======================================================= THE GATE
+  // Every loader swallows its own failure. A visitor is standing at a barrier;
+  // a screen that shows a stale list beats one that shows an error.
+
+  const loadMyVisitors = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const response = await apiRequest("/my-visitors", { token });
+      setGate(response && response.success ? response : {});
+    } catch {
+      /* keep whatever was last on screen */
+    }
+  }, [token]);
+
+  const loadBoard = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const response = await apiRequest("/gate/board", { token });
+      setBoard(response && response.success ? response : {});
+    } catch {
+      /* keep whatever was last on screen */
+    }
+  }, [token]);
+
+  const loadRegister = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const query = registerDay ? `?day=${registerDay}` : "";
+      const response = await apiRequest(`/gate/register${query}`, { token });
+      setRegister(response && response.success ? response : null);
+      const guardList = await apiRequest("/gate/guards", { token });
+      setGuards(guardList && Array.isArray(guardList.guards) ? guardList.guards : []);
+    } catch {
+      /* keep whatever was last on screen */
+    }
+  }, [registerDay, token]);
+
+  const decideVisitor = useCallback(
+    async (visitId, allow) => {
+      setBusy(true);
+      try {
+        await apiRequest("/my-visitors/decide", { method: "POST", token, body: { visitId, allow } });
+        notify(allow ? "Let in. The guard has been told." : "Turned away. The guard has been told.");
+        await loadMyVisitors();
+        return true;
+      } catch (error) {
+        // A 409 here is usually somebody else in the flat answering first,
+        // which is not a failure — so refresh and show what actually happened.
+        notify(error.message || "Could not answer the gate", "error");
+        await loadMyVisitors();
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadMyVisitors, notify, token],
+  );
+
+  const expectVisitor = useCallback(
+    async ({ visitorName, visitorPhone, purpose, expectedFrom, expectedTo }) => {
+      if (!visitorName || visitorName.trim().length < 2) {
+        notify("Write who is coming. A first name is enough.", "error");
+        return false;
+      }
+
+      setBusy(true);
+      try {
+        const response = await apiRequest("/my-visitors/expect", {
+          method: "POST",
+          token,
+          body: {
+            visitorName,
+            visitorPhone,
+            purpose,
+            expectedFrom: expectedFrom || undefined,
+            expectedTo: expectedTo || undefined,
+          },
+        });
+        notify(response.message || "The gate has been told.");
+        await loadMyVisitors();
+        return true;
+      } catch (error) {
+        notify(error.message || "Could not tell the gate", "error");
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadMyVisitors, notify, token],
+  );
+
+  const cancelExpected = useCallback(
+    async (visitId) => {
+      setBusy(true);
+      try {
+        await apiRequest("/my-visitors/cancel", { method: "POST", token, body: { visitId } });
+        notify("Pass cancelled.");
+        await loadMyVisitors();
+        return true;
+      } catch (error) {
+        notify(error.message || "Could not cancel the pass", "error");
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadMyVisitors, notify, token],
+  );
+
+  const logArrival = useCallback(
+    async ({ flatNumber, visitorName, visitorPhone, purpose, company, vehicleNumber, partySize }) => {
+      if (!flatNumber) {
+        notify("Which flat are they visiting?", "error");
+        return false;
+      }
+      if (!visitorName || visitorName.trim().length < 2) {
+        notify("Write the visitor's name as they say it.", "error");
+        return false;
+      }
+
+      setBusy(true);
+      try {
+        const response = await apiRequest("/gate/arrive", {
+          method: "POST",
+          token,
+          body: {
+            flatNumber,
+            visitorName,
+            visitorPhone,
+            purpose,
+            company,
+            vehicleNumber,
+            partySize: Number(partySize) || 1,
+          },
+        });
+        setArriveOutcome({ headline: response.headline, detail: response.detail, hasApp: response.hasApp });
+        await loadBoard();
+        return true;
+      } catch (error) {
+        notify(error.message || "Could not log them at the gate", "error");
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadBoard, notify, token],
+  );
+
+  const overrideVisit = useCallback(
+    async (visitId, reason) => {
+      setBusy(true);
+      try {
+        await apiRequest("/gate/override", { method: "POST", token, body: { visitId, reason } });
+        notify("Let in. It is on today's register with your name.");
+        await loadBoard();
+        return true;
+      } catch (error) {
+        notify(error.message || "Could not let them in", "error");
+        await loadBoard();
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadBoard, notify, token],
+  );
+
+  const markLeave = useCallback(
+    async (visitId) => {
+      setBusy(true);
+      try {
+        await apiRequest("/gate/leave", { method: "POST", token, body: { visitId } });
+        await loadBoard();
+        return true;
+      } catch (error) {
+        notify(error.message || "Could not mark them out", "error");
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadBoard, notify, token],
+  );
+
+  const addGuard = useCallback(
+    async ({ name, guardId, phone, password }) => {
+      setBusy(true);
+      try {
+        const response = await apiRequest("/gate/add-guard", {
+          method: "POST",
+          token,
+          body: { name, guardId, phone, password },
+        });
+        notify(response.message || "Guard added.");
+        await loadRegister();
+        return true;
+      } catch (error) {
+        notify(error.message || "Could not add the guard", "error");
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadRegister, notify, token],
+  );
+
   const loadData = useCallback(async () => {
     if (!token || !role) return;
 
@@ -2122,6 +2889,10 @@ export default function SocietyApp() {
           await loadAdminNotices();
         }
 
+        if (page === "gateRegister") {
+          await loadRegister();
+        }
+
         if (page === "account") {
           const me = await apiRequest("/me", { token });
           setAdminProfile(me);
@@ -2136,13 +2907,69 @@ export default function SocietyApp() {
         setEditPhone(dashboard?.phone || "");
         setEditEmail(dashboard?.email || "");
         await loadNotices();
+        // Always, not only on the gate screen: the home screen leads with
+        // whoever is standing at the barrier.
+        await loadMyVisitors();
+      }
+
+      // A guard sees the gate and nothing else, so there is only ever one thing to load.
+      if (role === "guard") {
+        await loadBoard();
       }
     } catch (error) {
       notify(error.message || "Unable to load data", "error");
     } finally {
       setRefreshing(false);
     }
-  }, [loadAdminNotices, loadComplaints, loadNotices, notify, page, role, token]);
+  }, [
+    loadAdminNotices,
+    loadBoard,
+    loadComplaints,
+    loadMyVisitors,
+    loadNotices,
+    loadRegister,
+    notify,
+    page,
+    role,
+    token,
+  ]);
+
+  /**
+   * While somebody is at the gate, the screen has to keep up without being refreshed.
+   * Only polls on the screens where it matters, and stops the moment the tab is hidden —
+   * a backgrounded phone waking the free-tier API every ten seconds helps nobody.
+   */
+  useEffect(() => {
+    if (!token || !role) return undefined;
+
+    const watching =
+      (role === "owner" && (page === "dashboard" || page === "visitors")) ||
+      (role === "guard" && page === "gateBoard");
+    if (!watching) return undefined;
+
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      if (role === "guard") loadBoard();
+      else loadMyVisitors();
+    };
+
+    const id = window.setInterval(tick, 15000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [loadBoard, loadMyVisitors, page, role, token]);
+
+  // Tapping the "someone is at the gate" notification lands here.
+  useEffect(() => {
+    if (role !== "owner") return;
+    const screen = new URLSearchParams(window.location.search).get("screen");
+    if (screen === "visitors") {
+      setPage("visitors");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, [role]);
 
   useEffect(() => {
     // Start the API booting straight away — it may have been asleep, and the
@@ -2173,7 +3000,8 @@ export default function SocietyApp() {
     if (savedToken && savedRole) {
       setToken(savedToken);
       setRole(savedRole);
-      setPage("dashboard");
+      // A guard has no dashboard — the gate is their whole app.
+      setPage(savedRole === "guard" ? "gateBoard" : "dashboard");
       setMustChangePassword(localStorage.getItem("mustChangePassword") === "1");
     }
 
@@ -2247,7 +3075,7 @@ export default function SocietyApp() {
       localStorage.setItem("role", response.role);
       setToken(response.token);
       setRole(response.role);
-      setPage("dashboard");
+      setPage(response.role === "guard" ? "gateBoard" : "dashboard");
 
       if (response.mustChangePassword) {
         // Survives a refresh, so the setup screen cannot be skipped by
@@ -3097,10 +3925,13 @@ export default function SocietyApp() {
     );
   }
 
-  const navItems = role === "admin" ? ADMIN_NAV : OWNER_NAV;
-  const title = role === "admin"
-    ? ADMIN_TITLES[page] || "Management"
-    : OWNER_TITLES[page] || "Resident account";
+  const navItems = role === "admin" ? ADMIN_NAV : role === "guard" ? GUARD_NAV : OWNER_NAV;
+  const title =
+    role === "admin"
+      ? ADMIN_TITLES[page] || "Management"
+      : role === "guard"
+        ? GUARD_TITLES[page] || "The gate"
+        : OWNER_TITLES[page] || "Resident account";
 
   return (
     <>
@@ -3109,7 +3940,9 @@ export default function SocietyApp() {
         subtitle={
           role === "admin"
             ? "Collections, residents, reports, and service requests"
-            : "Maintenance, payments, receipts, and account support"
+            : role === "guard"
+              ? "Visitors at the gate"
+              : "Maintenance, payments, receipts, and the gate"
         }
         page={page}
         setPage={setPage}
@@ -3248,6 +4081,68 @@ export default function SocietyApp() {
           />
         )}
 
+        {role === "admin" && page === "gateRegister" && (
+          <GateRegisterScreen
+            register={register}
+            day={registerDay}
+            setDay={setRegisterDay}
+            guards={guards}
+            addGuard={addGuard}
+            busy={busy}
+            refreshing={refreshing}
+          />
+        )}
+
+        {role === "guard" && page === "gateBoard" && (
+          <GuardBoardScreen
+            board={board}
+            override={overrideVisit}
+            markLeave={markLeave}
+            busy={busy}
+            setPage={setPage}
+            refreshing={refreshing}
+          />
+        )}
+
+        {role === "guard" && page === "gateArrive" && (
+          <GateArriveScreen
+            logArrival={logArrival}
+            busy={busy}
+            setPage={setPage}
+            outcome={arriveOutcome}
+            clearOutcome={() => setArriveOutcome(null)}
+          />
+        )}
+
+        {role === "guard" && page === "profile" && (
+          <section className="form-panel">
+            <p className="card-kicker">
+              <ShieldCheck aria-hidden="true" size={14} strokeWidth={2.4} />
+              Gate staff
+            </p>
+            <p className="card-hint">
+              You are signed in to the gate. You can log arrivals and mark visitors out. Dues,
+              payments and the resident list are not part of this account.
+            </p>
+            <button className="ghost-button danger" onClick={logout} type="button">
+              <LogOut aria-hidden="true" size={15} strokeWidth={2.4} /> Sign out
+            </button>
+          </section>
+        )}
+
+        {role === "owner" && page === "visitors" && (
+          <VisitorsScreen
+            gate={gate}
+            decide={decideVisitor}
+            expectVisitor={expectVisitor}
+            cancelExpected={cancelExpected}
+            busy={busy}
+            token={token}
+            notify={notify}
+            refreshing={refreshing}
+          />
+        )}
+
         {role === "admin" && page === "account" && (
           <AdminAccount
             profile={adminProfile}
@@ -3275,6 +4170,7 @@ export default function SocietyApp() {
             notices={notices}
             downloadReceipt={downloadReceipt}
             receiptBusyId={receiptBusyId}
+            atGate={gate.atGate || []}
           />
         )}
 

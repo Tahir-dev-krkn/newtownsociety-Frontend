@@ -2284,3 +2284,295 @@ body {
     justify-items: start;
   }
 }
+
+/* ==========================================================================
+   THE GATE
+   Visitors at the barrier. The one screen that gets opened in a hurry, often
+   one-handed, often at night — so the targets are big and the state is a
+   colour you can read at a glance.
+   ========================================================================== */
+
+/* The alert on a resident's home screen. Somebody is waiting on them now. */
+.gate-alert {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  border: 1px solid color-mix(in srgb, var(--teal) 35%, transparent);
+  border-radius: var(--radius-lg, 18px);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--teal) 12%, var(--surface)),
+    var(--surface)
+  );
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.gate-alert:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.gate-alert-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  /* A gentle pulse, not a flash: it should catch the eye, not nag. */
+  animation: gate-pulse 2.4s var(--ease) infinite;
+}
+
+@keyframes gate-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 45%, transparent); }
+  50% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-alert-icon { animation: none; }
+  .gate-alert:hover { transform: none; }
+}
+
+.gate-alert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gate-alert-body strong {
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.gate-alert-body span {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+/* One visitor. */
+.visit-card {
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: var(--radius-md, 14px);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
+}
+
+.visit-card.tone-warn { border-left-color: #d97706; }
+.visit-card.tone-good { border-left-color: #15803d; }
+.visit-card.tone-bad { border-left-color: #b91c1c; }
+.visit-card.tone-info { border-left-color: var(--blue); }
+.visit-card.tone-neutral { border-left-color: var(--line); }
+
+.visit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.visit-head strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.visit-head p {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.visit-status {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.tone-warn .visit-status { background: color-mix(in srgb, #d97706 15%, transparent); color: #92400e; }
+.tone-good .visit-status { background: color-mix(in srgb, #15803d 15%, transparent); color: #14532d; }
+.tone-bad .visit-status { background: color-mix(in srgb, #b91c1c 15%, transparent); color: #7f1d1d; }
+
+.visit-meta {
+  margin: 9px 0 0;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.visit-flag { color: #b45309; }
+
+.visit-override {
+  margin: 9px 0 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: color-mix(in srgb, #d97706 10%, transparent);
+  font-size: 0.78rem;
+  color: #92400e;
+}
+
+.visit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.visit-actions .primary-button,
+.visit-actions .ghost-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.override-box { width: 100%; }
+
+/* Turning the buzz on. */
+.gate-toggle {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 14px);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.gate-toggle:hover { border-color: color-mix(in srgb, var(--teal) 40%, var(--line)); }
+
+.gate-toggle.is-on {
+  border-color: color-mix(in srgb, #15803d 40%, transparent);
+  background: color-mix(in srgb, #15803d 7%, var(--surface));
+}
+
+.gate-toggle svg { flex: 0 0 auto; color: var(--ink-soft); }
+.gate-toggle.is-on svg { color: #15803d; }
+
+.gate-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gate-toggle strong { font-size: 0.92rem; color: var(--ink); }
+.gate-toggle small { font-size: 0.78rem; color: var(--ink-soft); }
+
+.gate-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md, 14px);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+/* What the guard sees the instant they log somebody. */
+.gate-outcome {
+  padding: 20px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-lg, 18px);
+  text-align: center;
+}
+
+.gate-outcome strong {
+  display: block;
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+}
+
+.gate-outcome p { margin: 7px 0 0; font-size: 0.88rem; }
+
+.gate-outcome.is-in {
+  background: color-mix(in srgb, #15803d 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, #15803d 35%, transparent);
+}
+
+.gate-outcome.is-in strong { color: #14532d; }
+
+.gate-outcome.is-wait {
+  background: color-mix(in srgb, #d97706 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, #d97706 35%, transparent);
+}
+
+.gate-outcome.is-wait strong { color: #92400e; }
+
+.gate-outcome-note {
+  font-weight: 600;
+  color: #92400e;
+}
+
+.gate-outcome .ghost-button { margin-top: 14px; }
+
+.section-kicker {
+  margin: 4px 0 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.row-card strong { display: block; font-size: 0.94rem; color: var(--ink); }
+.row-card p { margin: 2px 0 0; font-size: 0.8rem; color: var(--ink-soft); }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .field-row { grid-template-columns: 1fr; }
+  .visit-actions .primary-button,
+  .visit-actions .ghost-button { flex: 1 1 100%; }
+}
+
+/* A kicker carrying an icon has to lay out as a row, the same way the notice
+   board's does — otherwise the icon sits on top of the first letter. */
+.form-panel > .card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Breathing room when a panel follows a list of visitors. */
+.list-grid + .form-panel,
+.form-panel + .list-grid,
+.list-grid + .list-grid {
+  margin-top: 18px;
+}
