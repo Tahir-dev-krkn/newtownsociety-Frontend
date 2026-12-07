@@ -2611,8 +2611,9 @@ body {
 }
 
 .landing-hero {
-  min-height: auto;
-  justify-content: flex-start;
+  /* With nothing below it but the footer, the hero carries the page. */
+  min-height: min(760px, 82vh);
+  justify-content: center;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -2670,46 +2671,6 @@ body {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(253, 246, 236, 0.4);
-}
-
-/* Three quiet lines, not three competing cards. */
-.landing-features {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: clamp(20px, 3vw, 32px);
-  padding: clamp(44px, 7vw, 76px) clamp(24px, 6vw, 72px);
-}
-
-.landing-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  text-align: left;
-}
-
-.landing-feature-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--teal) 11%, transparent);
-  color: var(--teal);
-}
-
-.landing-feature h2 {
-  margin: 0 0 5px;
-  font-size: 1rem;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.landing-feature p {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  color: var(--ink-soft);
 }
 
 /* Legal links belong here, at this size — not beside the only button. */

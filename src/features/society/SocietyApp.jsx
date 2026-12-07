@@ -38,7 +38,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Smartphone,
   Trash2,
   User,
   UserPlus,
@@ -421,10 +420,6 @@ function OpeningScreen({ onStart }) {
 
         <div className="landing-copy">
           <h1>Your society, handled.</h1>
-          <p>
-            Maintenance dues, visitors at the gate, and every notice from the office —
-            in one place, on the phone already in your pocket.
-          </p>
         </div>
 
         <button className="primary-button landing-cta" onClick={onStart} type="button">
@@ -432,38 +427,6 @@ function OpeningScreen({ onStart }) {
         </button>
 
         <p className="landing-operator">New Town Society · Rampurhat</p>
-      </section>
-
-      <section className="landing-features" aria-label="What the app does">
-        <article className="landing-feature">
-          <span className="landing-feature-icon" aria-hidden="true">
-            <WalletCards size={19} strokeWidth={2.3} />
-          </span>
-          <div>
-            <h2>Pay your dues</h2>
-            <p>Settle maintenance in a tap, and keep every receipt.</p>
-          </div>
-        </article>
-
-        <article className="landing-feature">
-          <span className="landing-feature-icon" aria-hidden="true">
-            <DoorOpen size={19} strokeWidth={2.3} />
-          </span>
-          <div>
-            <h2>Answer the gate</h2>
-            <p>Let a visitor in, or turn them away, without leaving your flat.</p>
-          </div>
-        </article>
-
-        <article className="landing-feature">
-          <span className="landing-feature-icon" aria-hidden="true">
-            <Megaphone size={19} strokeWidth={2.3} />
-          </span>
-          <div>
-            <h2>Read every notice</h2>
-            <p>Announcements from the society office, never a missed circular.</p>
-          </div>
-        </article>
       </section>
 
       <footer className="landing-footer">
