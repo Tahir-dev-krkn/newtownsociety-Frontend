@@ -134,6 +134,19 @@ const GUARD_TITLES = {
   profile: "Account",
 };
 
+/**
+ * A screen about one thing should say what that thing is. The generic
+ * "maintenance, payments, receipts" line under a heading that already reads
+ * "My gate" is noise, and on a phone it wraps to two lines of it.
+ */
+const PAGE_SUBTITLES = {
+  visitors: "Who is at your gate, and who you are expecting",
+  gateBoard: "Who is waiting, who is inside",
+  gateArrive: "Ask the flat before anybody comes in",
+  gateRegister: "Every arrival today, and every override",
+  notices: "Announcements from the society office",
+};
+
 function Icon({ name, size = 18 }) {
   const IconComponent = iconMap[name] || ShieldCheck;
 
@@ -378,48 +391,90 @@ function LoadingScreen() {
   );
 }
 
+/**
+ * The first thing anybody sees.
+ *
+ * What it used to do wrong: it said "New Town Society" twice inside 200px, led with a
+ * list of features instead of a reason to care, and gave a Privacy link a button the
+ * same size as Sign in — a legal link competing with the only action on the page.
+ *
+ * Now: the mark and the name once, a short promise, one button. The legal links are
+ * where legal links belong.
+ */
 function OpeningScreen({ onStart }) {
   return (
     <main className="landing-screen">
       <section className="landing-hero">
-        <Brand />
+        {/* The door drawn inline rather than as logo.png, which carries its own
+            espresso square and read as a box inside a box on this hero. One path
+            with evenodd knocks the opening clean through to the background. */}
+        <div className="landing-mark">
+          <svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true" focusable="false">
+            <path
+              fill="#f0ad4e"
+              fillRule="evenodd"
+              d="M18 50 V28 a14 14 0 0 1 28 0 V50 Z M25 50 V36 a7 7 0 0 1 14 0 V50 Z"
+            />
+            <circle cx="35.4" cy="42.5" r="2.1" fill="#f0ad4e" />
+          </svg>
+        </div>
+
         <div className="landing-copy">
-          <p className="eyebrow">NEW TOWN SOCIETY</p>
-          <h1>Dues, payments, and support.</h1>
+          <h1>Your society, handled.</h1>
           <p>
-            Pay maintenance, review receipts, manage resident records, and handle
-            service requests through one connected portal.
+            Maintenance dues, visitors at the gate, and every notice from the office —
+            in one place, on the phone already in your pocket.
           </p>
         </div>
 
-        <div className="landing-actions">
-          <button className="primary-button" onClick={onStart} type="button">
-            <ShieldCheck aria-hidden="true" size={18} strokeWidth={2.3} />
-            Sign in
-          </button>
-          <a className="secondary-link-button" href="/privacy-policy">
-            Privacy
-          </a>
-        </div>
+        <button className="primary-button landing-cta" onClick={onStart} type="button">
+          Sign in
+        </button>
+
+        <p className="landing-operator">New Town Society · Rampurhat</p>
       </section>
 
-      <section className="landing-card-grid" aria-label="App highlights">
-        <article className="landing-card">
-          <WalletCards aria-hidden="true" size={28} strokeWidth={2.3} />
-          <h2>Resident payments</h2>
-          <p>Settle maintenance dues, view balances, and keep receipts in one place.</p>
+      <section className="landing-features" aria-label="What the app does">
+        <article className="landing-feature">
+          <span className="landing-feature-icon" aria-hidden="true">
+            <WalletCards size={19} strokeWidth={2.3} />
+          </span>
+          <div>
+            <h2>Pay your dues</h2>
+            <p>Settle maintenance in a tap, and keep every receipt.</p>
+          </div>
         </article>
-        <article className="landing-card">
-          <Gauge aria-hidden="true" size={28} strokeWidth={2.3} />
-          <h2>Society operations</h2>
-          <p>Track collections, residents, overdue balances, requests, and reports.</p>
+
+        <article className="landing-feature">
+          <span className="landing-feature-icon" aria-hidden="true">
+            <DoorOpen size={19} strokeWidth={2.3} />
+          </span>
+          <div>
+            <h2>Answer the gate</h2>
+            <p>Let a visitor in, or turn them away, without leaving your flat.</p>
+          </div>
         </article>
-        <article className="landing-card">
-          <Smartphone aria-hidden="true" size={28} strokeWidth={2.3} />
-          <h2>Mobile ready</h2>
-          <p>Access the portal from web or Android with a focused app experience.</p>
+
+        <article className="landing-feature">
+          <span className="landing-feature-icon" aria-hidden="true">
+            <Megaphone size={19} strokeWidth={2.3} />
+          </span>
+          <div>
+            <h2>Read every notice</h2>
+            <p>Announcements from the society office, never a missed circular.</p>
+          </div>
         </article>
       </section>
+
+      <footer className="landing-footer">
+        <nav aria-label="Policies">
+          <a href="/privacy-policy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/refund-policy">Refunds</a>
+          <a href="/contact">Contact</a>
+        </nav>
+        <p>Operated by MT Developers, promoter of New Town Society.</p>
+      </footer>
     </main>
   );
 }
@@ -1611,6 +1666,29 @@ const VISIT_TONE = {
   LAPSED: "neutral",
 };
 
+/**
+ * How long somebody has been standing there.
+ *
+ * `timeAgo` is built for notices, where a day is the right grain — but "Today" tells a
+ * resident nothing about a person at their barrier right now. Minutes matter here, and
+ * only here; anything older than a day falls back to the notice wording.
+ */
+function timeAtGate(value) {
+  const then = new Date(value).getTime();
+  if (!Number.isFinite(then)) return "";
+
+  const minutes = Math.floor((Date.now() - then) / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes === 1) return "1 min ago";
+  if (minutes < 60) return `${minutes} min ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours === 1) return "An hour ago";
+  if (hours < 24) return `${hours} hours ago`;
+
+  return timeAgo(value);
+}
+
 function visitLine(visit) {
   const bits = [visit.purposeLabel];
   if (visit.company) bits.push(visit.company);
@@ -1619,7 +1697,21 @@ function visitLine(visit) {
   return bits.filter(Boolean).join(" · ");
 }
 
-function VisitCard({ visit, children, showFlat = false }) {
+/**
+ * One visitor.
+ *
+ * `showRef` and `showFlat` are for gate staff and the office — a resident does not care
+ * what number a visit was given, only who is at their door and when. `hideStatus` drops
+ * the pill where the section heading above already says it, so the person's name is the
+ * only thing competing for the eye.
+ */
+function VisitCard({ visit, children, showFlat = false, showRef = false, hideStatus = false }) {
+  const meta = [
+    showFlat ? `Flat ${visit.flatNumber}` : null,
+    showRef ? visit.visitNumber : null,
+    timeAtGate(visit.loggedAt),
+  ].filter(Boolean);
+
   return (
     <article className={`visit-card tone-${VISIT_TONE[visit.status] || "neutral"}`}>
       <div className="visit-head">
@@ -1627,12 +1719,11 @@ function VisitCard({ visit, children, showFlat = false }) {
           <strong>{visit.visitorName}</strong>
           <p>{visitLine(visit)}</p>
         </div>
-        <span className="visit-status">{visit.statusLabel}</span>
+        {!hideStatus && <span className="visit-status">{visit.statusLabel}</span>}
       </div>
 
       <p className="visit-meta">
-        {showFlat && <>Flat {visit.flatNumber} · </>}
-        {visit.visitNumber} · {timeAgo(visit.loggedAt)}
+        {meta.join(" · ")}
         {visit.overstaying && <strong className="visit-flag"> · inside over 12 hours</strong>}
       </p>
 
@@ -1775,7 +1866,7 @@ function ExpectVisitorForm({ expectVisitor, busy }) {
         <UserPlus aria-hidden="true" size={14} strokeWidth={2.4} />
         Expecting somebody
       </p>
-      <p className="card-hint">
+      <p className="muted">
         Tell the gate before they arrive and they walk straight in, without your phone ringing.
       </p>
 
@@ -1794,7 +1885,7 @@ function ExpectVisitorForm({ expectVisitor, busy }) {
         <TextField label="From" value={expectedFrom} onChange={setExpectedFrom} type="datetime-local" />
         <TextField label="Until" value={expectedTo} onChange={setExpectedTo} type="datetime-local" />
       </div>
-      <p className="card-hint">Leave the times blank for the rest of today.</p>
+      <p className="muted">Leave the times blank for the rest of today.</p>
 
       <button className="primary-button" onClick={submit} disabled={busy} type="button">
         {busy ? "Telling the gate..." : "Tell the gate"}
@@ -1812,15 +1903,15 @@ function VisitorsScreen({ gate, decide, expectVisitor, cancelExpected, busy, tok
 
   return (
     <>
-      <NotificationToggle token={token} notify={notify} />
-
+      {/* Somebody waiting comes before housekeeping. When nobody is waiting that
+          section does not render, so the alerts toggle naturally leads instead. */}
       {atGate.length > 0 && (
         <section className="list-grid">
           <p className="section-kicker">At your gate now</p>
           {atGate.map((visit) => (
-            <VisitCard visit={visit} key={visit.id}>
+            <VisitCard visit={visit} key={visit.id} hideStatus>
               <button className="primary-button slim" onClick={() => decide(visit.id, true)} disabled={busy} type="button">
-                <LogIn aria-hidden="true" size={15} strokeWidth={2.4} /> Let them in
+                <LogIn aria-hidden="true" size={15} strokeWidth={2.4} /> Let in
               </button>
               <button className="ghost-button slim danger" onClick={() => decide(visit.id, false)} disabled={busy} type="button">
                 <X aria-hidden="true" size={15} strokeWidth={2.4} /> Turn away
@@ -1829,6 +1920,8 @@ function VisitorsScreen({ gate, decide, expectVisitor, cancelExpected, busy, tok
           ))}
         </section>
       )}
+
+      <NotificationToggle token={token} notify={notify} />
 
       {inside.length > 0 && (
         <section className="list-grid">
@@ -1892,7 +1985,7 @@ function GuardBoardScreen({ board, override, markLeave, busy, setPage, refreshin
       <section className="list-grid">
         <p className="section-kicker">Waiting on the flat</p>
         {waiting.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} showFlat>
+          <VisitCard visit={visit} key={visit.id} showFlat showRef>
             {overrideFor === visit.id ? (
               <div className="override-box">
                 <TextField
@@ -1901,7 +1994,7 @@ function GuardBoardScreen({ board, override, markLeave, busy, setPage, refreshin
                   onChange={setReason}
                   placeholder="Doctor, flat not answering"
                 />
-                <p className="card-hint">This goes on the day&rsquo;s register with your name.</p>
+                <p className="muted">This goes on the day&rsquo;s register with your name.</p>
                 <div className="visit-actions">
                   <button className="primary-button slim" onClick={submitOverride} disabled={busy} type="button">
                     Let them in
@@ -1926,7 +2019,7 @@ function GuardBoardScreen({ board, override, markLeave, busy, setPage, refreshin
       <section className="list-grid">
         <p className="section-kicker">Inside</p>
         {inside.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} showFlat>
+          <VisitCard visit={visit} key={visit.id} showFlat showRef>
             <button className="ghost-button slim" onClick={() => markLeave(visit.id)} disabled={busy} type="button">
               <LogOut aria-hidden="true" size={15} strokeWidth={2.4} /> They have gone
             </button>
@@ -1939,7 +2032,7 @@ function GuardBoardScreen({ board, override, markLeave, busy, setPage, refreshin
         <section className="list-grid">
           <p className="section-kicker">Expected today</p>
           {expected.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} showFlat />
+            <VisitCard visit={visit} key={visit.id} showFlat showRef />
           ))}
         </section>
       )}
@@ -2040,7 +2133,7 @@ function AddGuardForm({ addGuard, busy }) {
         <ShieldCheck aria-hidden="true" size={14} strokeWidth={2.4} />
         Add a guard
       </p>
-      <p className="card-hint">
+      <p className="muted">
         They sign in on this app with the ID and first password you give here, and see only the
         gate — never dues, payments or the resident list.
       </p>
@@ -2084,7 +2177,7 @@ function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, ref
         <section className="list-grid">
           <p className="section-kicker">Still inside from an earlier day</p>
           {stillInside.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} showFlat />
+            <VisitCard visit={visit} key={visit.id} showFlat showRef />
           ))}
         </section>
       )}
@@ -2092,7 +2185,7 @@ function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, ref
       <section className="list-grid">
         <p className="section-kicker">The day&rsquo;s register</p>
         {visits.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} showFlat />
+          <VisitCard visit={visit} key={visit.id} showFlat showRef />
         ))}
         {visits.length === 0 && !refreshing && (
           <EmptyState title="Nothing logged" text="Arrivals logged at the gate on this day will appear here." />
@@ -3938,11 +4031,12 @@ export default function SocietyApp() {
       <AppShell
         title={title}
         subtitle={
-          role === "admin"
+          PAGE_SUBTITLES[page] ||
+          (role === "admin"
             ? "Collections, residents, reports, and service requests"
             : role === "guard"
               ? "Visitors at the gate"
-              : "Maintenance, payments, receipts, and the gate"
+              : "Maintenance, payments, receipts, and the gate")
         }
         page={page}
         setPage={setPage}
@@ -4120,7 +4214,7 @@ export default function SocietyApp() {
               <ShieldCheck aria-hidden="true" size={14} strokeWidth={2.4} />
               Gate staff
             </p>
-            <p className="card-hint">
+            <p className="muted">
               You are signed in to the gate. You can log arrivals and mark visitors out. Dues,
               payments and the resident list are not part of this account.
             </p>

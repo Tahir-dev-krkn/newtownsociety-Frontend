@@ -2426,9 +2426,10 @@ body {
   color: #92400e;
 }
 
+/* Two answers to one question sit side by side. Stacking them made each card
+   tall enough that only two visitors fitted on a phone screen. */
 .visit-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 9px;
   margin-top: 13px;
 }
@@ -2437,10 +2438,13 @@ body {
 .visit-actions .ghost-button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: auto;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   justify-content: center;
+  padding-inline: 12px;
+  white-space: nowrap;
 }
 
 .override-box { width: 100%; }
@@ -2481,16 +2485,23 @@ body {
 .gate-toggle strong { font-size: 0.92rem; color: var(--ink); }
 .gate-toggle small { font-size: 0.78rem; color: var(--ink-soft); }
 
+/* A limitation, not an error. It explains itself once and then gets out of the
+   way — no panel, no fill, nothing competing with the people at the gate. */
 .gate-note {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  margin-bottom: 16px;
-  padding: 11px 14px;
-  border-radius: var(--radius-md, 14px);
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  font-size: 0.8rem;
+  margin: 2px 0 18px;
+  padding: 0 2px;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--ink-soft);
+  opacity: 0.85;
+}
+
+.gate-note svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
 }
 
 /* What the guard sees the instant they log somebody. */
@@ -2558,9 +2569,10 @@ body {
 
 @media (max-width: 520px) {
   .field-row { grid-template-columns: 1fr; }
-  .visit-actions .primary-button,
-  .visit-actions .ghost-button { flex: 1 1 100%; }
 }
+
+/* The override box is a form, not a pair of answers — it gets the full width. */
+.visit-actions .override-box { flex: 1 1 100%; }
 
 /* A kicker carrying an icon has to lay out as a row, the same way the notice
    board's does — otherwise the icon sits on top of the first letter. */
@@ -2570,9 +2582,162 @@ body {
   gap: 6px;
 }
 
+/* .form-panel is a 16px grid, which is right between fields but far too much
+   between a heading and the line explaining it. Those two belong together. */
+.form-panel > .card-kicker + .muted {
+  margin-top: -10px;
+}
+
 /* Breathing room when a panel follows a list of visitors. */
 .list-grid + .form-panel,
 .form-panel + .list-grid,
 .list-grid + .list-grid {
   margin-top: 18px;
+}
+
+/* ==========================================================================
+   THE OPENING PAGE
+   Premium here means restraint: one mark, one promise, one button. The old
+   hero carried a grid overlay and a jagged clip-path decoration behind the
+   text — both removed. Nothing on this screen competes with Sign in.
+   ========================================================================== */
+
+.landing-screen {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1120px;
+  margin: 0 auto;
+  gap: 0;
+  padding: 0;
+}
+
+.landing-hero {
+  min-height: auto;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: clamp(56px, 12vw, 128px) clamp(24px, 6vw, 72px) clamp(48px, 9vw, 96px);
+  text-align: center;
+  align-items: center;
+  /* One light source, warm, from above. The old two-stop gradient went muddy
+     through its middle because it crossed from brown to orange head-on. */
+  background:
+    radial-gradient(120% 90% at 50% -10%, #4a2d1a 0%, #30190f 48%, #241209 100%);
+}
+
+/* The decorative sawtooth behind the headline. */
+.landing-hero::after { content: none; }
+
+/* No tile, no frame. The mark is already a shape — boxing it only added a
+   second square around the one the logo file carries. */
+.landing-mark {
+  display: grid;
+  place-items: center;
+  margin: 0 auto clamp(22px, 4vw, 34px);
+}
+
+.landing-copy { max-width: 620px; margin: 0 auto; }
+
+.landing-copy h1 {
+  margin: 0 0 20px;
+  /* Was clamp(2.7rem, 8vw, 6.8rem) with 0.92 leading — a billboard, not a
+     product. A confident size reads as more expensive than a huge one. */
+  font-size: clamp(2.1rem, 5.6vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #fdf6ec;
+}
+
+.landing-copy p {
+  max-width: 520px;
+  margin: 0 auto;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: rgba(253, 246, 236, 0.72);
+}
+
+.landing-cta {
+  width: min(320px, 100%);
+  margin: clamp(30px, 5vw, 42px) auto 0;
+  min-height: 52px;
+  font-size: 1.02rem;
+}
+
+.landing-operator {
+  margin: 20px 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(253, 246, 236, 0.4);
+}
+
+/* Three quiet lines, not three competing cards. */
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: clamp(20px, 3vw, 32px);
+  padding: clamp(44px, 7vw, 76px) clamp(24px, 6vw, 72px);
+}
+
+.landing-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  text-align: left;
+}
+
+.landing-feature-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teal) 11%, transparent);
+  color: var(--teal);
+}
+
+.landing-feature h2 {
+  margin: 0 0 5px;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.landing-feature p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+/* Legal links belong here, at this size — not beside the only button. */
+.landing-footer {
+  padding: 0 clamp(24px, 6vw, 72px) clamp(40px, 6vw, 64px);
+  text-align: center;
+}
+
+.landing-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 26px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+}
+
+.landing-footer a {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.landing-footer a:hover { color: var(--teal); }
+
+.landing-footer p {
+  margin: 18px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  opacity: 0.75;
 }
