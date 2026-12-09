@@ -4673,3 +4673,418 @@ input, select, textarea {
 .landing-footer a { color: var(--muted); }
 .landing-footer a:hover { color: var(--teal); }
 .landing-footer p { color: var(--muted); }
+
+/* ==========================================================================
+   SIGNING IN
+   The frosted card from the reference, on the app's own dark ground rather
+   than its cream one. The materials and the shape are what was wanted; a light
+   login in front of a black app would repeat the mistake the landing page just
+   had fixed.
+   ========================================================================== */
+
+.auth-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background:
+    radial-gradient(760px 520px at 22% 12%, rgba(240, 173, 78, 0.22), transparent 62%),
+    radial-gradient(620px 520px at 82% 86%, rgba(90, 169, 230, 0.12), transparent 60%),
+    #0c0b0a;
+}
+
+.auth-card {
+  width: min(430px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 24px 22px;
+  /* The glass: a pale film, a hairline that catches the light at the top, and
+     the background blurred behind it. */
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 28px;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.045) 48%,
+    rgba(255, 255, 255, 0.07)
+  );
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  color: var(--foreground);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .auth-card { background: rgba(32, 29, 26, 0.96); }
+}
+
+.glass-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.glass-brand {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: rgba(243, 239, 233, 0.72);
+}
+
+.glass-back {
+  border: 0;
+  background: transparent;
+  color: rgba(243, 239, 233, 0.72);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.glass-back:hover { color: var(--ink); }
+
+.auth-card h2 {
+  margin: 10px 0 6px;
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+/* A pill with its icon inside it. The placeholder is the label. */
+.glass-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 14px;
+  min-height: 54px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.glass-field:focus-within {
+  border-color: rgba(240, 173, 78, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.glass-icon { display: grid; place-items: center; color: rgba(243, 239, 233, 0.5); }
+
+.glass-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.98rem;
+  outline: none;
+  padding: 0;
+}
+
+.glass-field input::placeholder { color: rgba(243, 239, 233, 0.42); }
+
+/* "I forgot", sitting in the password row the way the reference has it. */
+.glass-inline {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #15130f;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.glass-inline:hover { background: #fff; }
+
+.glass-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.glass-legal {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: rgba(243, 239, 233, 0.5);
+}
+
+/* The dark arrow button, offset to the end of the row. */
+.glass-go {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  background: #15130f;
+  color: #ffffff;
+  cursor: pointer;
+  transform: rotate(180deg);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.glass-go:hover { background: var(--teal); color: #2a1a0c; }
+.glass-go:active { transform: rotate(180deg) scale(0.93); }
+.glass-go:disabled { opacity: 0.5; cursor: default; }
+
+.glass-note {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.74rem;
+  color: rgba(243, 239, 233, 0.42);
+}
+
+/* The other modes — reset, verify, set a new password — keep their existing
+   fields and buttons, but on the glass rather than on the old white card. */
+.auth-card .field span { color: rgba(243, 239, 233, 0.62); }
+
+.auth-card .field input,
+.auth-card .field select {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+}
+
+.auth-card .field input::placeholder { color: rgba(243, 239, 233, 0.42); }
+.auth-card .text-button { color: var(--teal); }
+
+.auth-card .secondary-button {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--foreground);
+}
+
+.auth-card .verification-note {
+  background: rgba(240, 173, 78, 0.12);
+  color: #f2cd97;
+}
+
+/* ==========================================================================
+   THE SIGN-IN STAGE
+   Two cards, the way the reference composes them: the glass form, and beside
+   it a split panel with the date and a sun bleeding across the seam.
+   ========================================================================== */
+
+.auth-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 430px) minmax(0, 330px);
+  align-items: center;
+  gap: 26px;
+}
+
+/* On a phone the two cards stack, form first — a card of decoration must never
+   push the password field below the fold, and measured on a 375px screen it
+   does not: the password sits at 240px, the panel begins below 450px. */
+@media (max-width: 860px) {
+  .auth-stage { grid-template-columns: minmax(0, 430px); }
+}
+
+/* --- Icons in the fields get a badge ------------------------------------ */
+
+.glass-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(243, 239, 233, 0.72);
+}
+
+.glass-field { padding-left: 8px; }
+
+/* --- The submit, as two shapes joined ------------------------------------ */
+
+.glass-go {
+  position: relative;
+  width: 62px;
+  height: 56px;
+  border-radius: 999px;
+}
+
+/* The bump on its left, same colour, overlapping — the two read as one blob
+   the way the reference's does. */
+.glass-go::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.glass-go:hover::before { background: inherit; }
+
+/* --- The date card -------------------------------------------------------- */
+
+.date-card {
+  display: grid;
+  grid-template-columns: 1fr 0.92fr;
+  min-height: 430px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+}
+
+.date-left {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 18px;
+  margin: 10px 0 10px 10px;
+  border-radius: 20px;
+  background: #f4f1ec;
+  color: #15130f;
+}
+
+/* The soft sun behind the date, bleeding through the panel. */
+.date-glow {
+  position: absolute;
+  left: -14%;
+  top: 26%;
+  width: 150%;
+  height: 56%;
+  background: radial-gradient(
+    closest-side,
+    rgba(240, 140, 40, 0.92),
+    rgba(240, 150, 60, 0.42) 54%,
+    transparent 78%
+  );
+  filter: blur(26px);
+  pointer-events: none;
+}
+
+.date-weekday,
+.date-day,
+.date-where,
+.date-mark { position: relative; z-index: 1; }
+
+.date-weekday {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #15130f;
+}
+
+.date-day {
+  margin: 2px 0 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #b4aea6;
+}
+
+.date-day span { font-size: 0.62em; }
+
+.date-where {
+  margin-top: auto;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #2c2822;
+}
+
+.date-where p { margin: 0; }
+
+.date-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 20px;
+  color: #15130f;
+}
+
+.date-mark span {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: #6b655d;
+}
+
+.date-right {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 18px;
+  background: #ffffff;
+}
+
+.date-kicker {
+  margin: 0;
+  text-align: right;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: #15130f;
+}
+
+/* The solid disc, cut by the card's left edge so it reads as continuing
+   under the panel. */
+.date-sun {
+  position: absolute;
+  left: -46%;
+  top: 30%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #f0923a, #ea7a1e);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .date-card { transition: transform var(--t) var(--ease); }
+  .date-card:hover { transform: translateY(-3px); }
+}
+
+/* As a centred grid item the stage was shrinking to its content, so the
+   columns never reached the widths they were given and the pair sat left. */
+.auth-stage { width: min(790px, 100%); }
+
+@media (max-width: 860px) {
+  .auth-stage { width: min(430px, 100%); }
+}
+
+/* .auth-screen kept the two columns from when a marketing panel sat beside the
+   form, so the stage was being centred inside the left half of the page. */
+.auth-screen {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+
+/* The welcome mark: a canvas the particles gather in. */
+.mark-particles { display: block; }
+
+.landing-copy h1 { font-size: clamp(2.4rem, 9vw, 3.4rem); }
+
+.landing-sub {
+  margin: 10px 0 0;
+  font-size: 0.98rem;
+  color: rgba(243, 239, 233, 0.6);
+}
+
+.landing-terms {
+  max-width: 300px;
+  margin: 16px auto 0;
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: rgba(243, 239, 233, 0.4);
+}
+
+.landing-terms a { color: rgba(243, 239, 233, 0.64); }
+.landing-terms a:hover { color: var(--teal); }
+
+.landing-operator { margin-top: 26px; }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import MarkParticles from "./MarkParticles";
 import { Bar } from "react-chartjs-2";
 import {
   BarElement,
@@ -29,6 +30,7 @@ import {
   Grid2x2,
   History,
   Home,
+  Lock,
   LogIn,
   LogOut,
   Mail,
@@ -532,27 +534,25 @@ function OpeningScreen({ onStart }) {
   return (
     <main className="landing-screen">
       <section className="landing-hero">
-        {/* The door drawn inline rather than as logo.png, which carries its own
-            espresso square and read as a box inside a box on this hero. One path
-            with evenodd knocks the opening clean through to the background. */}
+        {/* The mark gathers itself out of particles on the way in, then settles
+            into the clean shape and stops. */}
         <div className="landing-mark">
-          <svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true" focusable="false">
-            <path
-              fill="#f0ad4e"
-              fillRule="evenodd"
-              d="M18 50 V28 a14 14 0 0 1 28 0 V50 Z M25 50 V36 a7 7 0 0 1 14 0 V50 Z"
-            />
-            <circle cx="35.4" cy="42.5" r="2.1" fill="#f0ad4e" />
-          </svg>
+          <MarkParticles size={168} />
         </div>
 
         <div className="landing-copy">
-          <h1>Your society, handled.</h1>
+          <h1>Welcome</h1>
+          <p className="landing-sub">Your society, handled.</p>
         </div>
 
         <button className="primary-button landing-cta" onClick={onStart} type="button">
           Sign in
         </button>
+
+        <p className="landing-terms">
+          By continuing you agree to our <a href="/terms">Terms</a> and{" "}
+          <a href="/privacy-policy">Privacy Policy</a>.
+        </p>
 
         <p className="landing-operator">New Town Society · Rampurhat</p>
       </section>
@@ -567,6 +567,91 @@ function OpeningScreen({ onStart }) {
         <p>Operated by MT Developers, promoter of New Town Society.</p>
       </footer>
     </main>
+  );
+}
+
+/**
+ * A field as a pill with its icon inside it, the way the reference builds a
+ * login. The label is the placeholder — a form of four fields does not need
+ * four headings above four boxes repeating them.
+ */
+function GlassField({ icon: Glyph, type = "text", value, onChange, placeholder, trailing, autoComplete }) {
+  return (
+    <label className="glass-field">
+      <span className="glass-icon" aria-hidden="true">
+        <Glyph size={17} strokeWidth={2.2} />
+      </span>
+      <input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoComplete={autoComplete}
+      />
+      {trailing}
+    </label>
+  );
+}
+
+/**
+ * The companion card: the split panel from the reference, with a date set in
+ * two weights and a soft orange sun bleeding across the seam.
+ *
+ * It carries nothing personal, because nobody has signed in yet — today's date
+ * and who operates the place, which is all a door plate says.
+ */
+function DateCard() {
+  const now = new Date();
+  const weekday = now.toLocaleDateString("en-GB", { weekday: "short" });
+  const day = now.getDate();
+  const ordinal =
+    day % 10 === 1 && day !== 11
+      ? "st"
+      : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+          ? "rd"
+          : "th";
+
+  return (
+    <aside className="date-card" aria-label="Today">
+      <div className="date-left">
+        <span className="date-glow" aria-hidden="true" />
+        <p className="date-weekday">{weekday}</p>
+        <p className="date-day">
+          {day}
+          <span>{ordinal}</span>
+        </p>
+
+        <div className="date-where">
+          <p>{now.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
+          <p>New Town Society</p>
+          <p>Rampurhat</p>
+        </div>
+
+        <div className="date-mark">
+          <svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
+            <path
+              fill="currentColor"
+              fillRule="evenodd"
+              d="M18 50 V28 a14 14 0 0 1 28 0 V50 Z M25 50 V36 a7 7 0 0 1 14 0 V50 Z"
+            />
+            <circle cx="35.4" cy="42.5" r="2.1" fill="currentColor" />
+          </svg>
+          <span>NTS</span>
+        </div>
+      </div>
+
+      <div className="date-right">
+        <p className="date-kicker">
+          Maintenance
+          <br />
+          and the gate
+        </p>
+        <span className="date-sun" aria-hidden="true" />
+      </div>
+    </aside>
   );
 }
 
@@ -601,69 +686,61 @@ function AuthScreen({
 
   return (
     <main className="auth-screen">
-      <section className="auth-panel">
-        <Brand />
-        <div className="auth-copy">
-          <p className="eyebrow">Resident services portal</p>
-          <h1>Maintenance payments, records, and support in one secure place.</h1>
-          <p>
-            Built for residents and society teams to manage dues, requests, and
-            records with confidence.
-          </p>
-        </div>
-        <div className="auth-visual" aria-hidden="true">
-          <div className="visual-stat">
-            <span>Collection</span>
-            <strong>Tracked</strong>
-          </div>
-          <div className="visual-stat">
-            <span>Receipts</span>
-            <strong>Ready</strong>
-          </div>
-          <div className="visual-stat">
-            <span>Reports</span>
-            <strong>Export</strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="auth-card">
-        <button
-          className="text-button inline"
-          onClick={() => setPage("landing")}
-          type="button"
-        >
-          <ArrowLeft aria-hidden="true" size={16} strokeWidth={2.3} />
-          Welcome
-        </button>
+      <div className="auth-stage">
+        <section className="auth-card">
+        <header className="glass-top">
+          <span className="glass-brand">New Town Society</span>
+          <button className="glass-back" onClick={() => setPage("landing")} type="button">
+            Back
+          </button>
+        </header>
 
         <h2>{authTitle}</h2>
 
         {authMode === "login" && (
           <>
-            <TextField label="Flat number" value={flat} onChange={setFlat} />
-            <TextField
-              label="Password"
+            <GlassField
+              icon={Home}
+              value={flat}
+              onChange={setFlat}
+              placeholder="Flat number"
+              autoComplete="username"
+            />
+            <GlassField
+              icon={Lock}
               type="password"
               value={password}
               onChange={setPassword}
+              placeholder="Password"
+              autoComplete="current-password"
+              trailing={
+                <button
+                  className="glass-inline"
+                  onClick={() => setAuthMode("forgot")}
+                  type="button"
+                >
+                  I forgot
+                </button>
+              }
             />
-            <button
-              className="primary-button"
-              disabled={busy}
-              onClick={login}
-              type="button"
-            >
-              <ShieldCheck aria-hidden="true" size={18} strokeWidth={2.3} />
-              Sign in
-            </button>
-            <button
-              className="text-button"
-              onClick={() => setAuthMode("forgot")}
-              type="button"
-            >
-              Reset password
-            </button>
+
+            <div className="glass-foot">
+              <p className="glass-legal">
+                Your flat number is your username. If you have never set a password, it is
+                your flat number too — you will be asked to change it.
+              </p>
+              <button
+                className="glass-go"
+                disabled={busy}
+                onClick={login}
+                type="button"
+                aria-label="Sign in"
+              >
+                <ArrowLeft aria-hidden="true" size={20} strokeWidth={2.6} />
+              </button>
+            </div>
+
+            <p className="glass-note">Operated by MT Developers</p>
           </>
         )}
 
@@ -793,7 +870,10 @@ function AuthScreen({
           <a href="/refund-policy">Refunds</a>
           <a href="/contact">Contact</a>
         </div>
-      </section>
+        </section>
+
+        <DateCard />
+      </div>
     </main>
   );
 }
