@@ -104,24 +104,24 @@ const iconMap = {
 };
 
 const ADMIN_TITLES = {
-  dashboard: "Society overview",
-  members: "Resident directory",
-  addMember: "Add resident",
+  dashboard: "Overview",
+  members: "Residents",
+  addMember: "New resident",
   editMember: "Edit resident",
   addDue: "Add maintenance charge",
-  pending: "Overdue balances",
-  history: "Payment records",
+  pending: "Overdue",
+  history: "Payments",
   excel: "Reports",
-  complaints: "Service requests",
-  notices: "Society notices",
-  account: "My account",
-  gateRegister: "Gate register",
+  complaints: "Requests",
+  notices: "Notices",
+  account: "Account",
+  gateRegister: "Gate",
   gateGuards: "Gate staff",
   money: "Money",
 };
 
 const OWNER_TITLES = {
-  dashboard: "Account overview",
+  dashboard: "Home",
   payment: "Current dues",
   due: "Outstanding dues",
   history: "Receipts",
@@ -144,27 +144,6 @@ const GUARD_TITLES = {
  * "maintenance, payments, receipts" line under a heading that already reads
  * "My gate" is noise, and on a phone it wraps to two lines of it.
  */
-/* Shared by every role — these screens mean the same thing to all of them. */
-const PAGE_SUBTITLES = {
-  visitors: "Who is at your gate, and who you are expecting",
-  gateBoard: "Who is waiting, who is inside",
-  gateArrive: "Ask the flat before anybody comes in",
-  gateRegister: "Every arrival today, and every override",
-  notices: "Announcements from the society office",
-};
-
-/* The rest read differently depending on who is looking. */
-const OWNER_SUBTITLES = {
-  dashboard: "What needs you today",
-  money: "What you owe, and what you have paid",
-};
-
-const ADMIN_SUBTITLES = {
-  dashboard: "How collection is going, and what needs attention",
-  money: "Overdue balances, payments, and reports",
-  members: "Every flat, and who lives there",
-};
-
 function Icon({ name, size = 18 }) {
   const IconComponent = iconMap[name] || ShieldCheck;
 
@@ -256,7 +235,6 @@ function Brand() {
 
 function AppShell({
   title,
-  subtitle,
   page,
   setPage,
   navItems,
@@ -295,15 +273,15 @@ function AppShell({
       </aside>
 
       <section className="app-main">
-        {/* A screen that opens with its own number does not also need a title
-            above it saying what the number is. `bare` is for those. */}
+        {/* An app bar, not a page masthead. The old header stacked the app's
+            own name, a display-size title and a sentence explaining the screen
+            on top of every screen — which is how a brochure introduces itself,
+            not how an app you use every day behaves. The name is in the nav
+            already, and a screen called "My gate" does not need telling you it
+            is about your gate. */}
         {!bare && (
           <header className="screen-header">
-            <div>
-              <p className="eyebrow">NEW TOWN SOCIETY</p>
-              <h1>{title}</h1>
-              {subtitle && <p>{subtitle}</p>}
-            </div>
+            <h1>{title}</h1>
             {headerActions && <div className="header-actions">{headerActions}</div>}
           </header>
         )}
@@ -4597,17 +4575,6 @@ export default function SocietyApp() {
     <>
       <AppShell
         title={title}
-        subtitle={
-          // Screen-specific where the screen is about one thing; otherwise the
-          // role's own line. "dashboard" is not shared: it means something
-          // different to a resident than to the office.
-          PAGE_SUBTITLES[page] ||
-          (role === "admin"
-            ? ADMIN_SUBTITLES[page] || "Collections, residents, reports, and service requests"
-            : role === "guard"
-              ? "Visitors at the gate"
-              : OWNER_SUBTITLES[page] || "Your flat, your dues, your gate")
-        }
         page={page}
         setPage={setPage}
         navItems={navItems}
@@ -4616,15 +4583,20 @@ export default function SocietyApp() {
         headerActions={
           role === "admin" ? (
             <>
-              <button className="secondary-button slim" onClick={openComplaints} type="button">
-                Requests
+              {/* Icon-only on a phone: two text pills beside a centred title
+                  wrapped onto a second row and collided with it. */}
+              <button className="bar-button" onClick={openComplaints} type="button" aria-label="Service requests">
+                <Bell aria-hidden="true" size={18} strokeWidth={2.3} />
+                <span>Requests</span>
               </button>
               <button
-                className="secondary-button slim"
+                className="bar-button"
                 onClick={() => setPage("account")}
                 type="button"
+                aria-label="My account"
               >
-                Account
+                <User aria-hidden="true" size={18} strokeWidth={2.3} />
+                <span>Account</span>
               </button>
             </>
           ) : null
