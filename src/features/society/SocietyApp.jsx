@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Delete,
   DoorOpen,
   Download,
   Edit3,
@@ -744,11 +745,35 @@ function AdminDashboard({ members, setPage, openComplaints, refreshing }) {
         </button>
       </div>
 
-      <section className="stats-grid">
-        <StatCard label="Residents" value={owners.length} tone="blue" action={() => setPage("members")} />
-        <StatCard label="Collected" value={money(totalPaid)} tone="green" />
-        <StatCard label="Outstanding" value={money(totalPending)} tone="red" action={() => setPage("pending")} />
-        <StatCard label="Overdue flats" value={pendingMembers} tone="amber" action={() => setPage("pending")} />
+      {/* The same four figures as before, as grouped rows rather than tiles.
+          A row fits a label and a value on one line, so four of them take the
+          space two tiles did and the numbers line up to be compared. */}
+      <section className="group">
+        <p className="group-label">Collection</p>
+        <div className="group-rows">
+          <button className="group-row" onClick={() => setPage("money")} type="button">
+            <span>Collected</span>
+            <strong className="is-good">{money(totalPaid)}</strong>
+          </button>
+          <button className="group-row" onClick={() => setPage("money")} type="button">
+            <span>Outstanding</span>
+            <strong className="is-bad">{money(totalPending)}</strong>
+          </button>
+        </div>
+      </section>
+
+      <section className="group">
+        <p className="group-label">Residents</p>
+        <div className="group-rows">
+          <button className="group-row" onClick={() => setPage("members")} type="button">
+            <span>Flats on the list</span>
+            <strong>{owners.length}</strong>
+          </button>
+          <button className="group-row" onClick={() => setPage("money")} type="button">
+            <span>Overdue flats</span>
+            <strong className={pendingMembers ? "is-bad" : ""}>{pendingMembers}</strong>
+          </button>
+        </div>
       </section>
 
       <section className="panel chart-panel">
@@ -1460,49 +1485,6 @@ function ComplaintsScreen({ complaints, loadComplaints }) {
   );
 }
 
-// What residents see on their home screen. Capped at two so the noticeboard
-// never pushes the amount they owe off the screen.
-function NoticeBoard({ notices = [], onSeeAll }) {
-  if (notices.length === 0) return null;
-
-  const shown = notices.slice(0, 2);
-
-  return (
-    <section className="notice-board">
-      <div className="notice-board-head">
-        <p className="card-kicker">
-          <Megaphone aria-hidden="true" size={14} strokeWidth={2.4} />
-          Society notices
-        </p>
-        {notices.length > shown.length && onSeeAll && (
-          <button className="text-button inline" onClick={onSeeAll} type="button">
-            See all {notices.length}
-          </button>
-        )}
-      </div>
-
-      {shown.map((notice) => (
-        <article className="notice-card" key={notice._id}>
-          <div className="notice-icon" aria-hidden="true">
-            {notice.pinned ? (
-              <Pin size={15} strokeWidth={2.4} />
-            ) : (
-              <Megaphone size={15} strokeWidth={2.4} />
-            )}
-          </div>
-          <div className="notice-body">
-            <strong>{notice.title}</strong>
-            <p>{notice.message}</p>
-            <span>
-              {notice.postedBy || "Society office"} · {timeAgo(notice.date)}
-            </span>
-          </div>
-        </article>
-      ))}
-    </section>
-  );
-}
-
 function AllNoticesScreen({ notices = [], setPage, refreshing }) {
   return (
     <>
@@ -1738,31 +1720,6 @@ function VisitCard({ visit, children, showFlat = false, showRef = false, hideSta
 
       {children && <div className="visit-actions">{children}</div>}
     </article>
-  );
-}
-
-/**
- * The one thing a resident must not miss. Sits at the top of their home screen
- * whenever somebody is standing at the barrier waiting on them.
- */
-function GateAlert({ waiting = [], onOpen }) {
-  if (waiting.length === 0) return null;
-  const first = waiting[0];
-
-  return (
-    <button className="gate-alert" onClick={onOpen} type="button">
-      <span className="gate-alert-icon" aria-hidden="true">
-        <DoorOpen size={20} strokeWidth={2.4} />
-      </span>
-      <span className="gate-alert-body">
-        <strong>
-          {waiting.length === 1
-            ? `${first.visitorName} is at the gate`
-            : `${waiting.length} people are at the gate`}
-        </strong>
-        <span>{waiting.length === 1 ? visitLine(first) : "Tap to answer"}</span>
-      </span>
-    </button>
   );
 }
 
@@ -2255,83 +2212,374 @@ function PaymentAmountControl({ payment, maxAmount, payNow }) {
   );
 }
 
-function OwnerDashboard({ data, setPage, payNow, notices = [], downloadReceipt, receiptBusyId, atGate = [] }) {
-  const payablePayments = [...(data?.current || []), ...(data?.due || [])].filter(
-    (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
+/* ============================================================ TODAY FEED */
+
+/**
+ * A panel that slides up over whatever the resident was looking at.
+ *
+ * Used for answering the gate, which has to be possible from anywhere without
+ * losing your place — somebody is standing at a barrier while you decide.
+ *
+ * Escape closes it, the backdrop closes it, and while it is open the page
+ * behind cannot scroll (otherwise a phone scrolls the page under the sheet).
+ */
+function BottomSheet({ open, onClose, title, children }) {
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose} role="presentation">
+      <section
+        className="sheet"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <span className="sheet-grip" aria-hidden="true" />
+        <div className="sheet-head">
+          <h2>{title}</h2>
+          <button className="sheet-close" onClick={onClose} type="button" aria-label="Close">
+            <X aria-hidden="true" size={18} strokeWidth={2.4} />
+          </button>
+        </div>
+        {children}
+      </section>
+    </div>
   );
-  const pendingTotal = paymentTotal(payablePayments, "pending");
-  const paidTotal = paymentTotal(data?.paid || [], "paid");
-  const currentCount = (data?.current || []).filter((payment) => payment.status !== "paid").length;
-  const dashboardPayment = payablePayments[0]
-    ? {
-        ...payablePayments[0],
-        amount: pendingTotal,
-        description: "Maintenance due payment",
-      }
-    : null;
+}
+
+/**
+ * Entering an amount without the phone's own keyboard.
+ *
+ * The Android keyboard covers more than half a small screen, so the resident
+ * could not see what they owed while typing what to pay. These keys are the
+ * app's own: the amount stays visible, the targets are large, and there is no
+ * way to type a letter into a number.
+ *
+ * Capped at what is actually owed — overpaying a maintenance bill helps nobody
+ * and makes the receipt wrong.
+ */
+function AmountKeypad({ value, onChange, max }) {
+  const press = (key) => {
+    if (key === "del") {
+      onChange(value.slice(0, -1));
+      return;
+    }
+
+    if (key === "." ) {
+      if (value.includes(".")) return;
+      onChange(value === "" ? "0." : `${value}.`);
+      return;
+    }
+
+    /* At most two decimal places — this is rupees, not a calculator. */
+    const [, decimals] = value.split(".");
+    if (decimals !== undefined && decimals.length >= 2) return;
+
+    const next = value === "0" ? key : `${value}${key}`;
+    if (Number(next) > max) {
+      onChange(String(max));
+      return;
+    }
+    onChange(next);
+  };
+
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"];
+
+  return (
+    <div className="keypad" role="group" aria-label="Amount">
+      {keys.map((key) => (
+        <button
+          className={`keypad-key${key === "del" ? " is-del" : ""}`}
+          key={key}
+          onClick={() => press(key)}
+          type="button"
+          aria-label={key === "del" ? "Delete" : key}
+        >
+          {key === "del" ? <Delete aria-hidden="true" size={20} strokeWidth={2.2} /> : key}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Paying, as a sheet: the amount in big type, the keypad under it.
+ *
+ * Split in two so the amount starts fresh every time the sheet opens. Holding
+ * the state here and resetting it from an effect would set state during a
+ * render pass; mounting the body only while open gets the same result from
+ * useState's initialiser, with no effect at all.
+ */
+function PaySheet({ open, onClose, maxAmount, payment, payNow, busy }) {
+  return (
+    <BottomSheet open={open} onClose={onClose} title="Pay maintenance">
+      {open && (
+        <PaySheetBody maxAmount={maxAmount} payment={payment} payNow={payNow} busy={busy} />
+      )}
+    </BottomSheet>
+  );
+}
+
+function PaySheetBody({ maxAmount, payment, payNow, busy }) {
+  const [amount, setAmount] = useState(() => String(maxAmount || ""));
+
+  const numeric = Number(amount || 0);
+  const tooMuch = numeric > maxAmount;
+  const tooLittle = numeric <= 0;
 
   return (
     <>
-      {/* Somebody standing at the barrier outranks everything else on this screen,
-          including the money — they are waiting on an answer right now. */}
-      <GateAlert waiting={atGate} onOpen={() => setPage("visitors")} />
+      <div className="pay-amount">
+        <span className="pay-currency">₹</span>
+        <strong>{amount === "" ? "0" : amount}</strong>
+      </div>
+      <p className="pay-available">
+        {tooMuch ? `You owe ${money(maxAmount)}` : `Outstanding ${money(maxAmount)}`}
+      </p>
 
-      <section className="owner-hero">
-        <div>
-          {/* The amount owed is the reason anyone opens this app, so it gets
-              the big type. The name and flat identify the account above it. */}
-          <p className="eyebrow">
-            Flat {data?.flatNumber || "--"}
-            {data?.name ? ` · ${data.name}` : ""}
-          </p>
-          <h2>{money(pendingTotal)}</h2>
-          <p>{pendingTotal > 0 ? "Outstanding maintenance" : "All dues are settled"}</p>
-        </div>
-        {dashboardPayment ? (
-          <PaymentAmountControl maxAmount={pendingTotal} payNow={payNow} payment={dashboardPayment} />
-        ) : (
-          <button className="primary-button" onClick={() => setPage("payment")} type="button">
-            <WalletCards aria-hidden="true" size={18} strokeWidth={2.3} />
-            Pay now
-          </button>
-        )}
+      <AmountKeypad value={amount} onChange={setAmount} max={maxAmount} />
+
+      <button
+        className="primary-button pay-confirm"
+        onClick={() => payNow(payment, numeric)}
+        disabled={busy || tooLittle || tooMuch}
+        type="button"
+      >
+        {busy ? "Opening payment..." : `Pay ${money(numeric)}`}
+      </button>
+    </>
+  );
+}
+
+/** Answering the gate, over the top of whatever was on screen. */
+function GateSheet({ visit, onDecide, onClose, busy }) {
+  return (
+    <BottomSheet open={Boolean(visit)} onClose={onClose} title="Someone is at your gate">
+      {visit && (
+        <>
+          <div className="sheet-visitor">
+            <strong>{visit.visitorName}</strong>
+            <p>{visitLine(visit)}</p>
+            <span>{timeAtGate(visit.loggedAt)}</span>
+          </div>
+          <div className="sheet-actions">
+            <button
+              className="primary-button"
+              onClick={() => onDecide(visit.id, true)}
+              disabled={busy}
+              type="button"
+            >
+              <LogIn aria-hidden="true" size={16} strokeWidth={2.4} /> Let in
+            </button>
+            <button
+              className="ghost-button danger"
+              onClick={() => onDecide(visit.id, false)}
+              disabled={busy}
+              type="button"
+            >
+              <X aria-hidden="true" size={16} strokeWidth={2.4} /> Turn away
+            </button>
+          </div>
+        </>
+      )}
+    </BottomSheet>
+  );
+}
+
+/**
+ * What the resident's home screen is made of.
+ *
+ * Ranked by how much it wants an answer, not by feature. Somebody physically
+ * standing at a barrier outranks money; money outranks a notice; a notice
+ * outranks a receipt they already have. The three features stop competing for
+ * attention because urgency decides the order, not a tab bar.
+ */
+function buildTodayFeed({ atGate, expected, pendingTotal, notices, lastPaid }) {
+  const items = [];
+
+  atGate.forEach((visit) => {
+    items.push({
+      id: `gate-${visit.id}`,
+      kind: "gate",
+      tone: "urgent",
+      icon: "gate",
+      title: `${visit.visitorName} is at the gate`,
+      meta: visitLine(visit),
+      stamp: timeAtGate(visit.loggedAt),
+      visit,
+    });
+  });
+
+  if (pendingTotal > 0) {
+    items.push({
+      id: "money",
+      kind: "money",
+      tone: "due",
+      icon: "payment",
+      title: `${money(pendingTotal)} outstanding`,
+      meta: "Maintenance",
+      action: "pay",
+    });
+  }
+
+  expected.forEach((visit) => {
+    items.push({
+      id: `expected-${visit.id}`,
+      kind: "expected",
+      tone: "calm",
+      icon: "gate",
+      title: `${visit.visitorName} is expected`,
+      meta: "They will be let straight in",
+      stamp: visitLine(visit),
+    });
+  });
+
+  notices.slice(0, 3).forEach((notice) => {
+    items.push({
+      id: `notice-${notice._id}`,
+      kind: "notice",
+      tone: "calm",
+      icon: "notices",
+      title: notice.title,
+      meta: notice.message,
+      stamp: `${notice.postedBy || "Society office"} · ${timeAgo(notice.date)}`,
+      pinned: notice.pinned,
+    });
+  });
+
+  if (lastPaid) {
+    items.push({
+      id: `receipt-${lastPaid._id}`,
+      kind: "receipt",
+      tone: "done",
+      icon: "history",
+      title: `${money(lastPaid.amount)} paid`,
+      meta: paymentLabel(lastPaid),
+      stamp: "Receipt ready",
+      payment: lastPaid,
+    });
+  }
+
+  return items;
+}
+
+function TodayFeed({
+  data,
+  gate,
+  notices,
+  pendingTotal,
+  setPage,
+  onAnswerGate,
+  onPay,
+  downloadReceipt,
+  receiptBusyId,
+  refreshing,
+}) {
+  const atGate = gate.atGate || [];
+  const expected = gate.expected || [];
+  const lastPaid = (data?.paid || [])[0] || null;
+  const paidTotal = paymentTotal(data?.paid || [], "paid");
+  const currentCount = (data?.current || []).filter((payment) => payment.status !== "paid").length;
+
+  const items = buildTodayFeed({ atGate, expected, pendingTotal, notices, lastPaid });
+
+  return (
+    <>
+      <p className="feed-greeting">
+        Flat {data?.flatNumber || "--"}
+        {data?.name ? ` · ${data.name}` : ""}
+      </p>
+
+      {/* The three figures the old dashboard showed as cards. Nothing was
+          dropped in the move to a feed — they are a summary strip now, which
+          is what the reference does with its spending line. */}
+      <section className="summary-strip">
+        <button className="summary-cell" onClick={() => setPage("money")} type="button">
+          <span>Outstanding</span>
+          <strong>{money(pendingTotal)}</strong>
+        </button>
+        <button className="summary-cell" onClick={() => setPage("money")} type="button">
+          <span>Current dues</span>
+          <strong>{currentCount}</strong>
+        </button>
+        <button className="summary-cell" onClick={() => setPage("money")} type="button">
+          <span>Paid</span>
+          <strong>{money(paidTotal)}</strong>
+        </button>
       </section>
 
-      <section className="stats-grid">
-        <StatCard label="Outstanding" value={money(pendingTotal)} tone="red" action={() => setPage("due")} />
-        <StatCard label="Current dues" value={currentCount} tone="blue" action={() => setPage("payment")} />
-        <StatCard label="Paid amount" value={money(paidTotal)} tone="green" action={() => setPage("history")} />
-      </section>
+      {items.length === 0 && !refreshing && (
+        <EmptyState
+          title="Nothing needs you"
+          text="No visitors at the gate, nothing owed, and no new notices."
+        />
+      )}
 
-      <NoticeBoard notices={notices} onSeeAll={() => setPage("notices")} />
+      <section className="feed">
+        {items.map((item) => (
+          <article className={`feed-card tone-${item.tone}`} key={item.id}>
+            <span className="feed-icon" aria-hidden="true">
+              {item.pinned ? <Pin size={16} strokeWidth={2.4} /> : <Icon name={item.icon} size={16} />}
+            </span>
 
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>Recent receipts</h2>
-          <button className="text-button inline" onClick={() => setPage("history")} type="button">
-            <History aria-hidden="true" size={16} strokeWidth={2.3} />
-            View all
-          </button>
-        </div>
-        {(data?.paid || []).slice(0, 5).map((payment) => (
-          <article className="payment-row compact" key={payment._id}>
-            <div>
-              <strong>
-                {paymentLabel(payment)}
-              </strong>
-              <span>Receipt recorded</span>
-            </div>
-            <div className="receipt-cell">
-              <strong>{money(payment.amount)}</strong>
-              <ReceiptButton
-                payment={payment}
-                downloadReceipt={downloadReceipt}
-                busyId={receiptBusyId}
-              />
+            <div className="feed-body">
+              <strong>{item.title}</strong>
+              {item.meta && <p>{item.meta}</p>}
+              {item.stamp && <span>{item.stamp}</span>}
+
+              {item.kind === "gate" && (
+                <button
+                  className="primary-button slim feed-action"
+                  onClick={() => onAnswerGate(item.visit)}
+                  type="button"
+                >
+                  Answer
+                </button>
+              )}
+
+              {item.kind === "money" && (
+                <button
+                  className="primary-button slim feed-action"
+                  onClick={onPay}
+                  type="button"
+                >
+                  Pay now
+                </button>
+              )}
+
+              {item.kind === "notice" && notices.length > 3 && (
+                <button className="text-button inline" onClick={() => setPage("notices")} type="button">
+                  All notices
+                </button>
+              )}
+
+              {item.kind === "receipt" && (
+                <ReceiptButton
+                  payment={item.payment}
+                  downloadReceipt={downloadReceipt}
+                  busyId={receiptBusyId}
+                />
+              )}
             </div>
           </article>
         ))}
-        {(data?.paid || []).length === 0 && <EmptyState title="No receipts yet" />}
       </section>
     </>
   );
@@ -2658,6 +2906,9 @@ export default function SocietyApp() {
   const [registerDay, setRegisterDay] = useState("");
   const [moneyTab, setMoneyTab] = useState("owing");
   const [adminMoneyTab, setAdminMoneyTab] = useState("overdue");
+  // The visitor currently being answered in the sheet, from any screen.
+  const [sheetVisit, setSheetVisit] = useState(null);
+  const [paySheetOpen, setPaySheetOpen] = useState(false);
   const [arriveOutcome, setArriveOutcome] = useState(null);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [runtimeRazorpayKey, setRuntimeRazorpayKey] = useState("");
@@ -3971,6 +4222,26 @@ export default function SocietyApp() {
     [ownerData],
   );
 
+  // Current and overdue together — what the resident actually owes, which the
+  // feed leads with and the Money screen collects.
+  const ownerPayablePayment = useMemo(() => {
+    const payable = [...(ownerData?.current || []), ...(ownerData?.due || [])].filter(
+      (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
+    );
+    return payable[0] ? { ...payable[0], description: "Maintenance due payment" } : null;
+  }, [ownerData]);
+
+  const ownerPendingTotal = useMemo(
+    () =>
+      paymentTotal(
+        [...(ownerData?.current || []), ...(ownerData?.due || [])].filter(
+          (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
+        ),
+        "pending",
+      ),
+    [ownerData],
+  );
+
   if (loading) {
     return <LoadingScreen />;
   }
@@ -4270,14 +4541,17 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "dashboard" && (
-          <OwnerDashboard
+          <TodayFeed
             data={ownerData}
-            payNow={payNow}
-            setPage={setPage}
+            gate={gate}
             notices={notices}
+            pendingTotal={ownerPendingTotal}
+            setPage={setPage}
+            onAnswerGate={setSheetVisit}
+            onPay={() => setPaySheetOpen(true)}
             downloadReceipt={downloadReceipt}
             receiptBusyId={receiptBusyId}
-            atGate={gate.atGate || []}
+            refreshing={refreshing}
           />
         )}
 
@@ -4415,6 +4689,31 @@ export default function SocietyApp() {
           />
         )}
       </AppShell>
+
+      {/* Outside AppShell: a visitor can be answered from any screen, and the
+          sheet must sit above the nav rather than inside the scrolling area. */}
+      <GateSheet
+        visit={sheetVisit}
+        busy={busy}
+        onClose={() => setSheetVisit(null)}
+        onDecide={async (visitId, allow) => {
+          const ok = await decideVisitor(visitId, allow);
+          if (ok) setSheetVisit(null);
+        }}
+      />
+
+      <PaySheet
+        open={paySheetOpen}
+        onClose={() => setPaySheetOpen(false)}
+        maxAmount={ownerPendingTotal}
+        payment={ownerPayablePayment}
+        payNow={async (payment, amount) => {
+          setPaySheetOpen(false);
+          await payNow(payment, amount);
+        }}
+        busy={busy}
+      />
+
       <Toast toast={toast} />
     </>
   );
