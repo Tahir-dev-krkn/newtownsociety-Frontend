@@ -699,11 +699,15 @@ function AuthScreen({
 
         {authMode === "login" && (
           <>
+            {/* Everyone signs in here — a resident with a flat number, a guard
+                with the ID the office issued, the office with its own. Saying
+                "Flat number" asked two of the three for something they do not
+                have. */}
             <GlassField
               icon={Home}
               value={flat}
               onChange={setFlat}
-              placeholder="Flat number"
+              placeholder="Flat number or staff ID"
               autoComplete="username"
             />
             <GlassField
@@ -725,9 +729,13 @@ function AuthScreen({
             />
 
             <div className="glass-foot">
+              {/* The default-password rule is owner-only on the server
+                  (role === "owner" ? compare : false), so it is stated as a
+                  resident's case rather than everybody's. */}
               <p className="glass-legal">
-                Your flat number is your username. If you have never set a password, it is
-                your flat number too — you will be asked to change it.
+                Residents sign in with their flat number, gate staff with the ID the
+                office gave them. A resident who has never set a password uses their
+                flat number, and will be asked to change it.
               </p>
               <button
                 className="glass-go"
