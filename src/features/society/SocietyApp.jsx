@@ -261,6 +261,7 @@ function AppShell({
   navItems,
   onLogout,
   headerActions,
+  bare = false,
   children,
 }) {
   return (
@@ -293,14 +294,18 @@ function AppShell({
       </aside>
 
       <section className="app-main">
-        <header className="screen-header">
-          <div>
-            <p className="eyebrow">NEW TOWN SOCIETY</p>
-            <h1>{title}</h1>
-            {subtitle && <p>{subtitle}</p>}
-          </div>
-          {headerActions && <div className="header-actions">{headerActions}</div>}
-        </header>
+        {/* A screen that opens with its own number does not also need a title
+            above it saying what the number is. `bare` is for those. */}
+        {!bare && (
+          <header className="screen-header">
+            <div>
+              <p className="eyebrow">NEW TOWN SOCIETY</p>
+              <h1>{title}</h1>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+            {headerActions && <div className="header-actions">{headerActions}</div>}
+          </header>
+        )}
 
         {children}
       </section>
@@ -2480,6 +2485,268 @@ function buildTodayFeed({ atGate, expected, pendingTotal, notices, lastPaid }) {
   return items;
 }
 
+/* ========================================================== WALLET HOME */
+
+/**
+ * The resident's home, built the way a wallet app is built.
+ *
+ * The old screen explained itself at every turn — a page title, a subtitle, a
+ * label over every figure, a caption under every card. A wallet does none of
+ * that: a face, a number, two buttons, a list. It assumes you know what your
+ * own money is. This does the same.
+ *
+ * Shape, top to bottom:
+ *   a dark canvas  — who you are, what you owe, what you can do about it
+ *   a light sheet  — everything that has happened, docked at the bottom
+ *
+ * The sheet is docked, not modal. It is always there, pulled up over the dark,
+ * which is the whole look of the reference.
+ */
+
+/** Overlapping circles, the way a wallet stacks the people in a transaction. */
+function FaceStack({ people, max = 4 }) {
+  const shown = people.slice(0, max);
+  const extra = people.length - shown.length;
+
+  return (
+    <div className="face-stack" aria-hidden="true">
+      {shown.map((person, index) => (
+        <span className="face" key={person.id || index}>
+          {String(person.name || "?").trim().charAt(0).toUpperCase()}
+        </span>
+      ))}
+      {extra > 0 && <span className="face is-more">+{extra}</span>}
+    </div>
+  );
+}
+
+const ACTIVITY_ICON = {
+  gate: "gate",
+  money: "payment",
+  notice: "notices",
+  receipt: "history",
+};
+
+/**
+ * Everything that has happened, newest first — the wallet's transaction list.
+ * One row is one thing: a circle, a name, and the figure or time on the right.
+ */
+function buildActivity({ atGate, expected, inside, earlier, notices, paid, pendingTotal }) {
+  const rows = [];
+
+  atGate.forEach((visit) =>
+    rows.push({
+      id: `g-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: visit.purposeLabel,
+      right: "Waiting",
+      tone: "urgent",
+      at: new Date(visit.loggedAt).getTime(),
+      visit,
+    }),
+  );
+
+  if (pendingTotal > 0) {
+    rows.push({
+      id: "due",
+      kind: "money",
+      name: "Maintenance",
+      detail: "Due now",
+      right: `-${money(pendingTotal)}`,
+      tone: "due",
+      at: Date.now(),
+    });
+  }
+
+  expected.forEach((visit) =>
+    rows.push({
+      id: `e-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: "Expected",
+      right: timeAtGate(visit.expectedFrom || visit.loggedAt),
+      at: new Date(visit.loggedAt).getTime(),
+    }),
+  );
+
+  inside.forEach((visit) =>
+    rows.push({
+      id: `i-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: "Inside",
+      right: timeAtGate(visit.enteredAt || visit.loggedAt),
+      at: new Date(visit.loggedAt).getTime(),
+    }),
+  );
+
+  notices.slice(0, 4).forEach((notice) =>
+    rows.push({
+      id: `n-${notice._id}`,
+      kind: "notice",
+      name: notice.title,
+      detail: notice.postedBy || "Office",
+      right: timeAgo(notice.date),
+      at: new Date(notice.date).getTime(),
+    }),
+  );
+
+  paid.slice(0, 6).forEach((payment) =>
+    rows.push({
+      id: `p-${payment._id}`,
+      kind: "receipt",
+      name: paymentLabel(payment),
+      detail: paymentMethodLabel(payment) || "Paid",
+      right: money(payment.amount),
+      tone: "paid",
+      at: new Date(payment.paidDate || payment.createdAt || 0).getTime(),
+      payment,
+    }),
+  );
+
+  earlier.slice(0, 4).forEach((visit) =>
+    rows.push({
+      id: `h-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: visit.statusLabel,
+      right: timeAtGate(visit.loggedAt),
+      at: new Date(visit.loggedAt).getTime(),
+    }),
+  );
+
+  /* Anything still wanting an answer floats; the rest is newest first. */
+  const weight = (row) => (row.tone === "urgent" ? 2 : row.tone === "due" ? 1 : 0);
+  return rows.sort((a, b) => weight(b) - weight(a) || b.at - a.at);
+}
+
+function WalletHome({
+  data,
+  gate,
+  notices,
+  pendingTotal,
+  setPage,
+  onAnswerGate,
+  onPay,
+  downloadReceipt,
+  receiptBusyId,
+}) {
+  const atGate = gate.atGate || [];
+  const expected = gate.expected || [];
+  const inside = gate.inside || [];
+  const earlier = gate.earlier || [];
+  const paid = data?.paid || [];
+
+  const rows = buildActivity({
+    atGate,
+    expected,
+    inside,
+    earlier,
+    notices,
+    paid,
+    pendingTotal,
+  });
+
+  const [rupees, paise] = money(pendingTotal).replace("₹", "").split(".");
+
+  return (
+    <div className="wallet">
+      <header className="wallet-top">
+        <span className="wallet-flat">{data?.flatNumber || "--"}</span>
+        <button
+          className="wallet-bell"
+          onClick={() => setPage("notices")}
+          type="button"
+          aria-label="Notices"
+        >
+          <Bell aria-hidden="true" size={18} strokeWidth={2.2} />
+          {notices.length > 0 && <span className="wallet-dot" />}
+        </button>
+      </header>
+
+      <p className="wallet-label">{pendingTotal > 0 ? "Outstanding" : "Settled"}</p>
+      <p className="wallet-balance">
+        <span className="wallet-currency">₹</span>
+        {rupees}
+        {paise && <span className="wallet-paise">.{paise}</span>}
+      </p>
+
+      <div className="wallet-actions">
+        <button className="wallet-pill is-primary" onClick={onPay} disabled={pendingTotal <= 0} type="button">
+          <WalletCards aria-hidden="true" size={16} strokeWidth={2.4} />
+          Pay
+        </button>
+        <button className="wallet-pill" onClick={() => setPage("money")} type="button">
+          <ReceiptText aria-hidden="true" size={16} strokeWidth={2.4} />
+          Receipts
+        </button>
+      </div>
+
+      {atGate.length > 0 && (
+        <button className="wallet-gate" onClick={() => onAnswerGate(atGate[0])} type="button">
+          <span>
+            <strong>
+              {atGate.length === 1 ? atGate[0].visitorName : `${atGate.length} at the gate`}
+            </strong>
+            <small>{atGate.length === 1 ? atGate[0].purposeLabel : "Waiting on you"}</small>
+          </span>
+          <FaceStack people={atGate.map((v) => ({ id: v.id, name: v.visitorName }))} />
+        </button>
+      )}
+
+      <section className="wallet-sheet">
+        <div className="wallet-sheet-head">
+          <h2>Activity</h2>
+          <button className="text-button inline" onClick={() => setPage("money")} type="button">
+            All
+          </button>
+        </div>
+
+        {rows.length === 0 && <p className="wallet-empty">Nothing yet.</p>}
+
+        <ul className="wallet-rows">
+          {rows.map((row) => (
+            <li className="wallet-row" key={row.id}>
+              <span className={`wallet-icon tone-${row.tone || "plain"}`} aria-hidden="true">
+                <Icon name={ACTIVITY_ICON[row.kind]} size={16} />
+              </span>
+
+              <span className="wallet-row-body">
+                <strong>{row.name}</strong>
+                <small>{row.detail}</small>
+              </span>
+
+              {row.kind === "gate" && row.tone === "urgent" ? (
+                <button
+                  className="wallet-answer"
+                  onClick={() => onAnswerGate(row.visit)}
+                  type="button"
+                >
+                  Answer
+                </button>
+              ) : row.kind === "receipt" ? (
+                <span className="wallet-row-right">
+                  <span className="is-paid">{row.right}</span>
+                  <ReceiptButton
+                    payment={row.payment}
+                    downloadReceipt={downloadReceipt}
+                    busyId={receiptBusyId}
+                  />
+                </span>
+              ) : (
+                <span className={`wallet-row-right${row.tone === "due" ? " is-due" : ""}`}>
+                  {row.right}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 function TodayFeed({
   data,
   gate,
@@ -4325,6 +4592,7 @@ export default function SocietyApp() {
         page={page}
         setPage={setPage}
         navItems={navItems}
+        bare={role === "owner" && page === "dashboard"}
         onLogout={logout}
         headerActions={
           role === "admin" ? (
@@ -4541,7 +4809,7 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "dashboard" && (
-          <TodayFeed
+          <WalletHome
             data={ownerData}
             gate={gate}
             notices={notices}
@@ -4551,7 +4819,6 @@ export default function SocietyApp() {
             onPay={() => setPaySheetOpen(true)}
             downloadReceipt={downloadReceipt}
             receiptBusyId={receiptBusyId}
-            refreshing={refreshing}
           />
         )}
 

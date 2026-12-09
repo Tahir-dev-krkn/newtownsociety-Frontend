@@ -3360,3 +3360,277 @@ textarea::placeholder { color: #7d6b57; }
 
 .group-row strong.is-good { color: var(--green); }
 .group-row strong.is-bad { color: var(--red); }
+
+/* ==========================================================================
+   WALLET HOME
+   Dark canvas on top, light sheet docked below. No page title, no subtitle,
+   no label over anything that explains itself. A face, a number, two buttons,
+   a list — the screen says what it is by being it.
+   ========================================================================== */
+
+.wallet {
+  margin: -24px -20px 0;
+  min-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.wallet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 0;
+}
+
+.wallet-flat {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #2a1a0c;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.wallet-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(246, 235, 218, 0.07);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.wallet-dot {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+.wallet-label {
+  margin: 30px 22px 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* The number is the screen. Everything else is small so this is not. */
+.wallet-balance {
+  display: flex;
+  align-items: flex-start;
+  margin: 4px 22px 0;
+  font-size: clamp(3rem, 15vw, 4.2rem);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.wallet-currency {
+  margin-right: 3px;
+  font-size: 0.46em;
+  font-weight: 700;
+  color: var(--muted);
+  transform: translateY(0.35em);
+}
+
+.wallet-paise {
+  font-size: 0.46em;
+  color: var(--muted);
+  transform: translateY(0.35em);
+}
+
+.wallet-actions {
+  display: flex;
+  gap: 10px;
+  margin: 22px 22px 0;
+}
+
+.wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 20px;
+  border: 1px solid #3f2a1a;
+  border-radius: 999px;
+  background: rgba(246, 235, 218, 0.06);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.wallet-pill:active { transform: scale(0.97); }
+
+.wallet-pill.is-primary {
+  border-color: transparent;
+  background: var(--teal);
+  color: #2a1a0c;
+}
+
+.wallet-pill:disabled { opacity: 0.45; cursor: default; }
+
+/* The one card on the canvas, the way the reference carries its spending line. */
+.wallet-gate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: calc(100% - 44px);
+  margin: 20px 22px 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(240, 173, 78, 0.3);
+  border-radius: 18px;
+  background: #2a1b10;
+  cursor: pointer;
+  text-align: left;
+}
+
+.wallet-gate strong { display: block; font-size: 0.98rem; color: var(--ink); }
+.wallet-gate small { font-size: 0.8rem; color: var(--muted); }
+
+.face-stack { display: flex; flex: 0 0 auto; }
+
+.face {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -9px;
+  border: 2px solid #2a1b10;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #2a1a0c;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.face:first-child { margin-left: 0; }
+.face.is-more { background: #46301d; color: var(--foreground); }
+
+/* The sheet, docked rather than modal — always there, pulled up over the dark. */
+.wallet-sheet {
+  flex: 1 1 auto;
+  margin-top: 26px;
+  padding: 16px 20px 28px;
+  border-radius: 26px 26px 0 0;
+  background: #fdf8ef;
+  color: #2a1d13;
+}
+
+.wallet-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.wallet-sheet-head h2 { margin: 0; font-size: 1rem; color: #2a1d13; }
+.wallet-sheet .text-button { color: #a9431a; }
+
+.wallet-empty { color: #8c7963; font-size: 0.88rem; }
+
+.wallet-rows { list-style: none; margin: 0; padding: 0; }
+
+.wallet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #efe3d1;
+}
+
+.wallet-row:last-child { border-bottom: 0; }
+
+.wallet-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #f1e6d5;
+  color: #6b5745;
+}
+
+.wallet-icon.tone-urgent { background: #f0ad4e; color: #2a1a0c; }
+.wallet-icon.tone-due { background: #fadbd3; color: #a33b3f; }
+.wallet-icon.tone-paid { background: #dcefd9; color: #2f6b34; }
+
+.wallet-row-body { flex: 1 1 auto; min-width: 0; }
+
+.wallet-row-body strong {
+  display: block;
+  font-size: 0.94rem;
+  color: #2a1d13;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallet-row-body small { font-size: 0.78rem; color: #8c7963; }
+
+.wallet-row-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #6b5745;
+  white-space: nowrap;
+}
+
+.wallet-row-right.is-due { color: #a33b3f; }
+.wallet-row-right .is-paid { color: #2f6b34; }
+
+.wallet-answer {
+  flex: 0 0 auto;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #2a1d13;
+  color: #fdf8ef;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (min-width: 961px) {
+  .wallet { margin: 0; min-height: auto; }
+  .wallet-sheet { border-radius: 26px; margin-top: 26px; }
+}
+
+/* "B-402" does not fit in a 40px circle — it wrapped to two lines. A pill
+   grows to its text and still reads as the chip it is. */
+.wallet-flat {
+  width: auto;
+  min-width: 40px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 0.86rem;
+}
+
+/* The docked sheet runs to the bottom of the page, so the floating nav would
+   sit on top of its last row. */
+@media (max-width: 960px) {
+  .wallet-sheet { padding-bottom: 104px; }
+  .wallet + * { padding-bottom: 0; }
+}
