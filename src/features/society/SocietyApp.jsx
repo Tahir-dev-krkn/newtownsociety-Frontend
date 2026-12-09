@@ -246,7 +246,12 @@ function Brand() {
  * menu that stays open after you have used it is a menu you have to dismiss.
  */
 function PillNav({ navItems, page, setPage }) {
-  const [open, setOpen] = useState(false);
+  /* Which screen the menu was opened on, rather than a plain boolean. A screen
+     change then closes it by itself — the menu has done its job — without an
+     effect reaching in to set state after the render that changed the page. */
+  const [openedOn, setOpenedOn] = useState(null);
+  const open = openedOn !== null && openedOn === page;
+  const setOpen = (value) => setOpenedOn(value ? page : null);
 
   const home = navItems[0];
   const last = navItems[navItems.length - 1];
@@ -255,17 +260,14 @@ function PillNav({ navItems, page, setPage }) {
 
   useEffect(() => {
     if (!open) return undefined;
+    /* setOpenedOn, not the setOpen wrapper: a state setter is stable, so the
+       effect does not need to be torn down and rebuilt on every render. */
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setOpenedOn(null);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
-
-  /* A screen change means the menu has done its job. */
-  useEffect(() => {
-    setOpen(false);
-  }, [page]);
 
   const go = (name) => {
     setOpen(false);
