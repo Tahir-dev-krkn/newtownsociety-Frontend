@@ -2702,3 +2702,335 @@ body {
   color: var(--ink-soft);
   opacity: 0.75;
 }
+
+/* ===========================================================================
+   MIDNIGHT
+   The app dressed in its own logo's colours — amber on espresso. The same
+   tokens re-pointed once more, so every component follows without being
+   rewritten, exactly as the Neighbourly layer did before it.
+
+   On a dark page a shadow is invisible, so depth has to come from surface
+   lightness instead: the page is the darkest thing, panels sit above it, and
+   anything raised sits above those. Green and red keep meaning (paid /
+   overdue) but brighten, because the light-mode values go muddy on espresso.
+   ========================================================================= */
+
+:root {
+  --background: #171009;
+  --foreground: #f6ebda;
+  --muted: #a3907a;
+  --line: #352417;
+  --panel: #211710;
+  --panel-strong: #2b1e14;
+  --ink: #fbf3e7;
+
+  /* The accent is the door mark's amber. The names stay; nothing downstream
+     needs to know the colour changed. */
+  --teal: #f0ad4e;
+  --teal-deep: #d9963a;
+  --blue: #d79a5c;
+
+  --green: #4ed19a;
+  --red: #f4696e;
+  --amber: #f0ad4e;
+
+  /* Kept, and near-black, for the few places depth still reads on dark. */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.34);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 14px 38px rgba(0, 0, 0, 0.5);
+
+  --ring: 0 0 0 3px rgba(240, 173, 78, 0.28);
+}
+
+body {
+  background:
+    radial-gradient(1100px 640px at 50% -12%, #2f1e12 0%, transparent 62%),
+    #171009;
+  color: var(--foreground);
+}
+
+/* --- Surfaces ------------------------------------------------------------ */
+
+.auth-card,
+.form-panel,
+.panel,
+.profile-card,
+.member-card,
+.bill-card,
+.payment-row,
+.empty-state,
+.landing-card,
+.visit-card,
+.notice-card,
+.stat-card {
+  background: var(--panel);
+  border-color: #3a2718;
+  color: var(--foreground);
+}
+
+.field input,
+.field select,
+.field textarea {
+  background: #1b120b;
+  border-color: #3d2a1a;
+  color: var(--foreground);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #7d6b57;
+}
+
+.due-item,
+.payment-row.compact,
+.calculation-card,
+.complaint-message,
+.charge-mode-toggle,
+.notice-card.standalone {
+  background: #1d140d;
+  border-color: #372516;
+}
+
+/* --- Controls ------------------------------------------------------------ */
+
+/* Amber is a light colour: its label has to be dark, or it is unreadable. */
+.primary-button {
+  color: #2a1a0c;
+  background: linear-gradient(135deg, #f0ad4e, #e09a3c);
+  box-shadow: 0 10px 24px rgba(240, 173, 78, 0.16);
+}
+
+.secondary-button,
+.ghost-button {
+  background: #2a1d13;
+  border: 1px solid #45301d;
+  color: var(--foreground);
+}
+
+.ghost-button.danger,
+.nav-button.danger {
+  color: var(--red);
+}
+
+.text-button {
+  color: var(--teal);
+}
+
+/* --- Chrome -------------------------------------------------------------- */
+
+.app-nav {
+  background: #120c07;
+  border-right-color: #2d1e13;
+}
+
+.app-main {
+  color: var(--foreground);
+}
+
+@media (max-width: 960px) {
+  .bottom-nav {
+    background: rgba(18, 12, 7, 0.96);
+    border-top-color: #2d1e13;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.bottom-nav-button { color: var(--muted); }
+.bottom-nav-button.active { color: var(--teal); }
+
+/* --- Gate ---------------------------------------------------------------- */
+
+.gate-alert {
+  background: #2a1b10;
+  border-color: rgba(240, 173, 78, 0.3);
+}
+
+.gate-alert-icon { background: var(--teal); color: #2a1a0c; }
+.gate-alert-body strong { color: var(--ink); }
+
+.gate-toggle {
+  background: var(--panel);
+  border-color: #3a2718;
+}
+
+.gate-toggle.is-on {
+  background: #16271e;
+  border-color: rgba(78, 209, 154, 0.32);
+}
+
+.gate-toggle.is-on svg { color: var(--green); }
+
+.visit-status {
+  background: rgba(246, 235, 218, 0.08);
+  color: var(--muted);
+}
+
+.tone-warn .visit-status { background: rgba(240, 173, 78, 0.16); color: #f0ad4e; }
+.tone-good .visit-status { background: rgba(78, 209, 154, 0.16); color: #4ed19a; }
+.tone-bad .visit-status { background: rgba(244, 105, 110, 0.16); color: #f4696e; }
+
+.visit-card.tone-warn { border-left-color: #f0ad4e; }
+.visit-card.tone-good { border-left-color: #4ed19a; }
+.visit-card.tone-bad { border-left-color: #f4696e; }
+
+.visit-override {
+  background: rgba(240, 173, 78, 0.1);
+  color: #e3b579;
+}
+
+.gate-outcome.is-in {
+  background: #16271e;
+  border-color: rgba(78, 209, 154, 0.35);
+}
+.gate-outcome.is-in strong { color: #4ed19a; }
+
+.gate-outcome.is-wait {
+  background: #2a1e10;
+  border-color: rgba(240, 173, 78, 0.35);
+}
+.gate-outcome.is-wait strong,
+.gate-outcome-note { color: #f0ad4e; }
+
+.landing-feature-icon {
+  background: rgba(240, 173, 78, 0.12);
+  color: var(--teal);
+}
+
+/* --- Notices ------------------------------------------------------------- */
+
+.notice-board-head .card-kicker { color: var(--teal); }
+.notice-icon { background: rgba(240, 173, 78, 0.12); color: var(--teal); }
+
+/* --- Landing ------------------------------------------------------------- */
+
+/* The hero already was this colour; the page now matches it, so the seam
+   between hero and footer goes away. */
+.landing-footer { background: transparent; }
+
+/* A few views of one subject. Sits directly under the screen heading. */
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border: 1px solid #3a2718;
+  border-radius: 14px;
+  background: #1d140d;
+}
+
+.segmented-option {
+  border: 0;
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.segmented-option:hover { color: var(--foreground); }
+
+.segmented-option.is-active {
+  background: var(--teal);
+  color: #2a1a0c;
+}
+
+@media (max-width: 520px) {
+  .segmented { display: flex; width: 100%; }
+  .segmented-option { flex: 1 1 0; padding: 9px 8px; }
+}
+
+/* Gradients do not follow a token re-point — each one carries its own literal
+   colours, so every gradient in the app has to be restated here. These three
+   were still painting the light theme on top of the dark one. */
+
+.owner-hero {
+  background: linear-gradient(155deg, #2a1d13, #211710);
+  border-color: #3f2a1a;
+  color: var(--foreground);
+}
+
+.owner-hero h2,
+.owner-hero .eyebrow { color: var(--ink); }
+.owner-hero .eyebrow { color: var(--teal); }
+.owner-hero p { color: var(--muted); }
+
+.nav-button.active {
+  background: linear-gradient(135deg, rgba(240, 173, 78, 0.22), rgba(240, 173, 78, 0.12));
+  color: var(--ink);
+}
+
+.bottom-nav-button.active {
+  background: linear-gradient(135deg, rgba(240, 173, 78, 0.18), rgba(240, 173, 78, 0.1));
+}
+
+.nav-icon {
+  background: rgba(246, 235, 218, 0.07);
+  color: inherit;
+}
+
+input,
+select,
+textarea {
+  background: #1b120b;
+  color: var(--foreground);
+  border-color: #3d2a1a;
+}
+
+input::placeholder,
+textarea::placeholder { color: #7d6b57; }
+
+/* The rest of the light theme, found by walking every rule that still painted
+   a pale background after the re-point. Most needed only a token; these set
+   literal colours at a specificity the token layer could not reach. */
+
+.owner-hero .payment-control input {
+  background: #1b120b;
+  border-color: #46301d;
+  color: var(--foreground);
+}
+
+.stat-card {
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+.stat-card span { color: var(--muted); }
+.stat-card strong { color: var(--ink); }
+
+.status-pill { background: rgba(246, 235, 218, 0.08); color: var(--muted); }
+.status-pill.success { background: rgba(78, 209, 154, 0.16); color: #4ed19a; }
+.status-pill.danger { background: rgba(244, 105, 110, 0.16); color: #f4696e; }
+
+.verification-note {
+  background: rgba(240, 173, 78, 0.1);
+  color: #e3b579;
+}
+
+.toast-success { background: #16271e; color: #7ee0b4; }
+.toast-error { background: #2b1416; color: #f4969a; }
+
+.loading-line { background: #2b1e14; }
+
+.notice-card.standalone { background: #1d140d; }
+.notice-body strong { color: var(--ink); }
+.notice-body p { color: var(--foreground); }
+.notice-body span { color: var(--muted); }
+
+.tone-neutral { background: var(--panel); }
+
+.auth-card h2,
+.panel h2,
+.form-panel h2,
+.member-card strong,
+.bill-card strong,
+.profile-card strong { color: var(--ink); }
+
+.screen-header h1 { color: var(--ink); }
+.screen-header p { color: var(--muted); }
+.empty-state strong { color: var(--ink); }
+.empty-state p { color: var(--muted); }
