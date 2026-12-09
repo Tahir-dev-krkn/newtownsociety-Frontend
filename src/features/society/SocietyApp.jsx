@@ -16,6 +16,7 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  Check,
   CheckCircle2,
   Clock,
   CreditCard,
@@ -25,6 +26,7 @@ import {
   Edit3,
   FileSpreadsheet,
   Gauge,
+  Grid2x2,
   History,
   Home,
   LogIn,
@@ -103,32 +105,32 @@ const iconMap = {
 };
 
 const ADMIN_TITLES = {
-  dashboard: "Society overview",
-  members: "Resident directory",
-  addMember: "Add resident",
+  dashboard: "Overview",
+  members: "Residents",
+  addMember: "New resident",
   editMember: "Edit resident",
   addDue: "Add maintenance charge",
-  pending: "Overdue balances",
-  history: "Payment records",
+  pending: "Overdue",
+  history: "Payments",
   excel: "Reports",
-  complaints: "Service requests",
-  notices: "Society notices",
-  account: "My account",
-  gateRegister: "Gate register",
+  complaints: "Requests",
+  notices: "Notices",
+  account: "Account",
+  gateRegister: "Gate",
   gateGuards: "Gate staff",
   money: "Money",
 };
 
 const OWNER_TITLES = {
-  dashboard: "Account overview",
+  dashboard: "Home",
   payment: "Current dues",
-  due: "Outstanding dues",
+  due: "Outstanding",
   history: "Receipts",
   money: "Money",
   profile: "Account",
   editProfile: "Edit account",
-  support: "Support request",
-  notices: "Society notices",
+  support: "Support",
+  notices: "Notices",
   visitors: "My gate",
 };
 
@@ -143,27 +145,6 @@ const GUARD_TITLES = {
  * "maintenance, payments, receipts" line under a heading that already reads
  * "My gate" is noise, and on a phone it wraps to two lines of it.
  */
-/* Shared by every role — these screens mean the same thing to all of them. */
-const PAGE_SUBTITLES = {
-  visitors: "Who is at your gate, and who you are expecting",
-  gateBoard: "Who is waiting, who is inside",
-  gateArrive: "Ask the flat before anybody comes in",
-  gateRegister: "Every arrival today, and every override",
-  notices: "Announcements from the society office",
-};
-
-/* The rest read differently depending on who is looking. */
-const OWNER_SUBTITLES = {
-  dashboard: "What needs you today",
-  money: "What you owe, and what you have paid",
-};
-
-const ADMIN_SUBTITLES = {
-  dashboard: "How collection is going, and what needs attention",
-  money: "Overdue balances, payments, and reports",
-  members: "Every flat, and who lives there",
-};
-
 function Icon({ name, size = 18 }) {
   const IconComponent = iconMap[name] || ShieldCheck;
 
@@ -253,14 +234,119 @@ function Brand() {
   );
 }
 
+/**
+ * The bottom navigation: three buttons on a translucent pill.
+ *
+ * Home sits in the middle in a filled circle, the account to its right, and a
+ * menu to its left that opens everything else above it. Five labelled items in
+ * a full-width bar was a website's footer; this is what the phone apps Tahir
+ * was looking at actually do.
+ *
+ * The menu closes on Escape, on a tap outside, and on choosing something — a
+ * menu that stays open after you have used it is a menu you have to dismiss.
+ */
+function PillNav({ navItems, page, setPage }) {
+  /* Which screen the menu was opened on, rather than a plain boolean. A screen
+     change then closes it by itself — the menu has done its job — without an
+     effect reaching in to set state after the render that changed the page. */
+  const [openedOn, setOpenedOn] = useState(null);
+  const open = openedOn !== null && openedOn === page;
+  const setOpen = (value) => setOpenedOn(value ? page : null);
+
+  const home = navItems[0];
+  const last = navItems[navItems.length - 1];
+  const account = last && last.name !== home.name && ["profile", "account"].includes(last.name) ? last : null;
+  const middle = navItems.filter((item) => item !== home && item !== account);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    /* setOpenedOn, not the setOpen wrapper: a state setter is stable, so the
+       effect does not need to be torn down and rebuilt on every render. */
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpenedOn(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const go = (name) => {
+    setOpen(false);
+    setPage(name);
+  };
+
+  const menuHolds = middle.some((item) => item.name === page);
+
+  return (
+    <>
+      {open && <div className="pill-scrim" onClick={() => setOpen(false)} role="presentation" />}
+
+      <nav className="pill-nav" aria-label="Primary">
+        {open && (
+          <div className="pill-menu" role="menu">
+            {middle.map((item) => (
+              <button
+                className={`pill-menu-item${page === item.name ? " is-active" : ""}`}
+                key={item.name}
+                onClick={() => go(item.name)}
+                role="menuitem"
+                type="button"
+              >
+                <span className="pill-menu-icon">
+                  <Icon name={item.icon} size={17} />
+                </span>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="pill">
+          {middle.length > 0 && (
+            <button
+              className={`pill-button${open || menuHolds ? " is-lit" : ""}`}
+              onClick={() => setOpen((v) => !v)}
+              type="button"
+              aria-label="More"
+              aria-expanded={open}
+              aria-haspopup="menu"
+            >
+              {open ? <X aria-hidden="true" size={20} strokeWidth={2.4} /> : <Grid2x2 aria-hidden="true" size={20} strokeWidth={2.4} />}
+            </button>
+          )}
+
+          <button
+            className={`pill-home${page === home.name ? " is-active" : ""}`}
+            onClick={() => go(home.name)}
+            type="button"
+            aria-label={home.label}
+          >
+            <Icon name={home.icon} size={21} />
+          </button>
+
+          {account && (
+            <button
+              className={`pill-button${page === account.name ? " is-lit" : ""}`}
+              onClick={() => go(account.name)}
+              type="button"
+              aria-label={account.label}
+            >
+              <Icon name={account.icon} size={20} />
+            </button>
+          )}
+        </div>
+      </nav>
+    </>
+  );
+}
+
 function AppShell({
   title,
-  subtitle,
   page,
   setPage,
   navItems,
   onLogout,
   headerActions,
+  bare = false,
   children,
 }) {
   return (
@@ -293,33 +379,23 @@ function AppShell({
       </aside>
 
       <section className="app-main">
-        <header className="screen-header">
-          <div>
-            <p className="eyebrow">NEW TOWN SOCIETY</p>
+        {/* An app bar, not a page masthead. The old header stacked the app's
+            own name, a display-size title and a sentence explaining the screen
+            on top of every screen — which is how a brochure introduces itself,
+            not how an app you use every day behaves. The name is in the nav
+            already, and a screen called "My gate" does not need telling you it
+            is about your gate. */}
+        {!bare && (
+          <header className="screen-header">
             <h1>{title}</h1>
-            {subtitle && <p>{subtitle}</p>}
-          </div>
-          {headerActions && <div className="header-actions">{headerActions}</div>}
-        </header>
+            {headerActions && <div className="header-actions">{headerActions}</div>}
+          </header>
+        )}
 
         {children}
       </section>
 
-      <nav className="bottom-nav" aria-label="Mobile primary">
-        {navItems.map((item) => (
-          <button
-            className={`bottom-nav-button ${page === item.name ? "active" : ""}`}
-            key={item.name}
-            onClick={() => setPage(item.name)}
-            type="button"
-          >
-            <span>
-              <Icon name={item.icon} size={19} />
-            </span>
-            <small>{item.label}</small>
-          </button>
-        ))}
-      </nav>
+      <PillNav navItems={navItems} page={page} setPage={setPage} />
     </main>
   );
 }
@@ -1486,9 +1562,21 @@ function ComplaintsScreen({ complaints, loadComplaints }) {
 }
 
 function AllNoticesScreen({ notices = [], setPage, refreshing }) {
+  const pinned = notices.filter((n) => n.pinned).length;
+
   return (
-    <>
-      <BackButton onClick={() => setPage("dashboard")} />
+    <Screen
+      label="Notices"
+      value={notices.length}
+      caption={
+        notices.length === 0
+          ? "Nothing from the office yet"
+          : pinned
+            ? `${pinned} pinned`
+            : "From the society office"
+      }
+      sheetTitle="From the office"
+    >
       <section className="list-grid">
         {notices.map((notice) => (
           <article className="notice-card standalone" key={notice._id}>
@@ -1509,13 +1597,10 @@ function AllNoticesScreen({ notices = [], setPage, refreshing }) {
           </article>
         ))}
         {notices.length === 0 && !refreshing && (
-          <EmptyState
-            title="No notices right now"
-            text="Announcements from the society office will appear here."
-          />
+          <p className="wallet-empty">Nothing right now.</p>
         )}
       </section>
-    </>
+    </Screen>
   );
 }
 
@@ -1860,63 +1945,120 @@ function VisitorsScreen({ gate, decide, expectVisitor, cancelExpected, busy, tok
   const expected = gate.expected || [];
   const inside = gate.inside || [];
   const earlier = gate.earlier || [];
+  const [expecting, setExpecting] = useState(false);
 
   return (
-    <>
-      {/* Somebody waiting comes before housekeeping. When nobody is waiting that
-          section does not render, so the alerts toggle naturally leads instead. */}
-      {atGate.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">At your gate now</p>
-          {atGate.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} hideStatus>
-              <button className="primary-button slim" onClick={() => decide(visit.id, true)} disabled={busy} type="button">
-                <LogIn aria-hidden="true" size={15} strokeWidth={2.4} /> Let in
+    <Screen
+      label={atGate.length ? "At your gate" : "Your gate"}
+      value={atGate.length || inside.length}
+      caption={
+        atGate.length
+          ? atGate.length === 1
+            ? "One person waiting on you"
+            : `${atGate.length} people waiting on you`
+          : inside.length
+            ? `${inside.length} inside right now`
+            : "Nobody at the gate"
+      }
+      actions={
+        <button className="wallet-pill is-primary" onClick={() => setExpecting((v) => !v)} type="button">
+          <UserPlus aria-hidden="true" size={16} strokeWidth={2.4} />
+          {expecting ? "Close" : "Expect someone"}
+        </button>
+      }
+      sheetTitle="Visitors"
+    >
+      {expecting && (
+        <ExpectVisitorForm
+          expectVisitor={async (payload) => {
+            const ok = await expectVisitor(payload);
+            if (ok) setExpecting(false);
+            return ok;
+          }}
+          busy={busy}
+        />
+      )}
+
+      <ul className="wallet-rows">
+        {atGate.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            tone="urgent"
+            name={visit.visitorName}
+            detail={visitLine(visit)}
+            action={
+              <span className="wallet-decide">
+                <button
+                  className="decide-key is-yes"
+                  onClick={() => decide(visit.id, true)}
+                  disabled={busy}
+                  type="button"
+                  aria-label={`Let ${visit.visitorName} in`}
+                >
+                  <Check aria-hidden="true" size={18} strokeWidth={3} />
+                </button>
+                <button
+                  className="decide-key is-no"
+                  onClick={() => decide(visit.id, false)}
+                  disabled={busy}
+                  type="button"
+                  aria-label={`Turn ${visit.visitorName} away`}
+                >
+                  <X aria-hidden="true" size={18} strokeWidth={3} />
+                </button>
+              </span>
+            }
+          />
+        ))}
+
+        {inside.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            tone="paid"
+            name={visit.visitorName}
+            detail={`Inside · ${visitLine(visit)}`}
+            right={timeAtGate(visit.enteredAt || visit.loggedAt)}
+          />
+        ))}
+
+        {expected.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            name={visit.visitorName}
+            detail="Expected"
+            action={
+              <button
+                className="wallet-answer"
+                onClick={() => cancelExpected(visit.id)}
+                disabled={busy}
+                type="button"
+              >
+                Cancel
               </button>
-              <button className="ghost-button slim danger" onClick={() => decide(visit.id, false)} disabled={busy} type="button">
-                <X aria-hidden="true" size={15} strokeWidth={2.4} /> Turn away
-              </button>
-            </VisitCard>
-          ))}
-        </section>
+            }
+          />
+        ))}
+
+        {earlier.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            name={visit.visitorName}
+            detail={visit.statusLabel}
+            right={timeAtGate(visit.loggedAt)}
+          />
+        ))}
+      </ul>
+
+      {atGate.length + inside.length + expected.length + earlier.length === 0 && !refreshing && (
+        <p className="wallet-empty">No visitors yet.</p>
       )}
 
       <NotificationToggle token={token} notify={notify} />
-
-      {inside.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">Inside</p>
-          {inside.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} />
-          ))}
-        </section>
-      )}
-
-      {expected.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">Expected</p>
-          {expected.map((visit) => (
-            <VisitCard visit={visit} key={visit.id}>
-              <button className="ghost-button slim danger" onClick={() => cancelExpected(visit.id)} disabled={busy} type="button">
-                <Trash2 aria-hidden="true" size={15} strokeWidth={2.4} /> Cancel the pass
-              </button>
-            </VisitCard>
-          ))}
-        </section>
-      )}
-
-      <ExpectVisitorForm expectVisitor={expectVisitor} busy={busy} />
-
-      <section className="list-grid">
-        <p className="section-kicker">Earlier</p>
-        {earlier.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} />
-        ))}
-        {earlier.length === 0 && !refreshing && (
-          <EmptyState title="Nobody yet" text="Visitors logged at the gate for your flat will appear here." />
-        )}
-      </section>
-    </>
+    </Screen>
   );
 }
 
@@ -2480,6 +2622,348 @@ function buildTodayFeed({ atGate, expected, pendingTotal, notices, lastPaid }) {
   return items;
 }
 
+/**
+ * Every screen is built the same way now: a dark head that says where you are
+ * and what the one number is, then a white sheet holding the list.
+ *
+ * Doing it once here is the point — before this, each screen invented its own
+ * arrangement of cards, panels and headings, which is why the app looked like
+ * a set of pages rather than one thing.
+ */
+function Screen({ label, value, caption, actions, children, sheetTitle, sheetAction }) {
+  return (
+    <div className="screen">
+      <header className="screen-canvas">
+        {label && <p className="screen-eyebrow">{label}</p>}
+        {value !== undefined && <p className="screen-value">{value}</p>}
+        {caption && <p className="screen-caption">{caption}</p>}
+        {actions && <div className="screen-pills">{actions}</div>}
+      </header>
+
+      <section className="screen-sheet">
+        {(sheetTitle || sheetAction) && (
+          <div className="screen-sheet-head">
+            <h2>{sheetTitle}</h2>
+            {sheetAction}
+          </div>
+        )}
+        {children}
+      </section>
+    </div>
+  );
+}
+
+/** One line in a sheet: a circle, a name, and the figure or time on the right. */
+function Row({ icon, tone = "plain", name, detail, right, rightTone, action }) {
+  return (
+    <li className="wallet-row">
+      <span className={`wallet-icon tone-${tone}`} aria-hidden="true">
+        <Icon name={icon} size={16} />
+        {tone !== "plain" && <i className="wallet-status" />}
+      </span>
+      <span className="wallet-row-body">
+        <strong>{name}</strong>
+        {detail && <small>{detail}</small>}
+      </span>
+      {action || (
+        right !== undefined && (
+          <span className={`wallet-row-right${rightTone ? ` is-${rightTone}` : ""}`}>{right}</span>
+        )
+      )}
+    </li>
+  );
+}
+
+/* ========================================================== WALLET HOME */
+
+/**
+ * The resident's home, built the way a wallet app is built.
+ *
+ * The old screen explained itself at every turn — a page title, a subtitle, a
+ * label over every figure, a caption under every card. A wallet does none of
+ * that: a face, a number, two buttons, a list. It assumes you know what your
+ * own money is. This does the same.
+ *
+ * Shape, top to bottom:
+ *   a dark canvas  — who you are, what you owe, what you can do about it
+ *   a light sheet  — everything that has happened, docked at the bottom
+ *
+ * The sheet is docked, not modal. It is always there, pulled up over the dark,
+ * which is the whole look of the reference.
+ */
+
+/** Overlapping circles, the way a wallet stacks the people in a transaction. */
+function FaceStack({ people, max = 4 }) {
+  const shown = people.slice(0, max);
+  const extra = people.length - shown.length;
+
+  return (
+    <div className="face-stack" aria-hidden="true">
+      {shown.map((person, index) => (
+        <span className="face" key={person.id || index}>
+          {String(person.name || "?").trim().charAt(0).toUpperCase()}
+        </span>
+      ))}
+      {extra > 0 && <span className="face is-more">+{extra}</span>}
+    </div>
+  );
+}
+
+const ACTIVITY_ICON = {
+  gate: "gate",
+  money: "payment",
+  notice: "notices",
+  receipt: "history",
+};
+
+/**
+ * Everything that has happened, newest first — the wallet's transaction list.
+ * One row is one thing: a circle, a name, and the figure or time on the right.
+ */
+function buildActivity({ atGate, expected, inside, earlier, notices, paid, pendingTotal }) {
+  const rows = [];
+
+  atGate.forEach((visit) =>
+    rows.push({
+      id: `g-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: visit.purposeLabel,
+      right: "Waiting",
+      tone: "urgent",
+      at: new Date(visit.loggedAt).getTime(),
+      visit,
+    }),
+  );
+
+  if (pendingTotal > 0) {
+    rows.push({
+      id: "due",
+      kind: "money",
+      name: "Maintenance",
+      detail: "Due now",
+      right: `-${money(pendingTotal)}`,
+      tone: "due",
+      at: Date.now(),
+    });
+  }
+
+  expected.forEach((visit) =>
+    rows.push({
+      id: `e-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: "Expected",
+      right: timeAtGate(visit.expectedFrom || visit.loggedAt),
+      at: new Date(visit.loggedAt).getTime(),
+    }),
+  );
+
+  inside.forEach((visit) =>
+    rows.push({
+      id: `i-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: "Inside",
+      right: timeAtGate(visit.enteredAt || visit.loggedAt),
+      at: new Date(visit.loggedAt).getTime(),
+    }),
+  );
+
+  notices.slice(0, 4).forEach((notice) =>
+    rows.push({
+      id: `n-${notice._id}`,
+      kind: "notice",
+      name: notice.title,
+      detail: notice.postedBy || "Office",
+      right: timeAgo(notice.date),
+      at: new Date(notice.date).getTime(),
+    }),
+  );
+
+  paid.slice(0, 6).forEach((payment) =>
+    rows.push({
+      id: `p-${payment._id}`,
+      kind: "receipt",
+      name: paymentLabel(payment),
+      detail: paymentMethodLabel(payment) || "Paid",
+      right: money(payment.amount),
+      tone: "paid",
+      at: new Date(payment.paidDate || payment.createdAt || 0).getTime(),
+      payment,
+    }),
+  );
+
+  earlier.slice(0, 4).forEach((visit) =>
+    rows.push({
+      id: `h-${visit.id}`,
+      kind: "gate",
+      name: visit.visitorName,
+      detail: visit.statusLabel,
+      right: timeAtGate(visit.loggedAt),
+      at: new Date(visit.loggedAt).getTime(),
+    }),
+  );
+
+  /* Anything still wanting an answer floats; the rest is newest first. */
+  const weight = (row) => (row.tone === "urgent" ? 2 : row.tone === "due" ? 1 : 0);
+  return rows.sort((a, b) => weight(b) - weight(a) || b.at - a.at);
+}
+
+function WalletHome({
+  data,
+  gate,
+  notices,
+  pendingTotal,
+  setPage,
+  onAnswerGate,
+  onDecide,
+  onPay,
+  busy,
+  downloadReceipt,
+  receiptBusyId,
+}) {
+  const atGate = gate.atGate || [];
+  const expected = gate.expected || [];
+  const inside = gate.inside || [];
+  const earlier = gate.earlier || [];
+  const paid = data?.paid || [];
+
+  const rows = buildActivity({
+    atGate,
+    expected,
+    inside,
+    earlier,
+    notices,
+    paid,
+    pendingTotal,
+  });
+
+  const [rupees, paise] = money(pendingTotal).replace("₹", "").split(".");
+
+  return (
+    <div className="wallet">
+      {/* The card edge the reference carries off the right of the screen. Here
+          it is the flat's own card — three bands in the society's colours,
+          cropped by the canvas so it reads as an object continuing past it. */}
+      <div className="flat-card" aria-hidden="true">
+        <span className="flat-card-band" />
+        <span className="flat-card-band" />
+        <span className="flat-card-band" />
+      </div>
+
+      <header className="wallet-top">
+        <span className="wallet-flat">{data?.flatNumber || "--"}</span>
+        <button
+          className="wallet-bell"
+          onClick={() => setPage("notices")}
+          type="button"
+          aria-label="Notices"
+        >
+          <Bell aria-hidden="true" size={18} strokeWidth={2.2} />
+          {notices.length > 0 && <span className="wallet-dot" />}
+        </button>
+      </header>
+
+      <p className="wallet-label">{pendingTotal > 0 ? "Outstanding" : "Settled"}</p>
+      <p className="wallet-balance">
+        <span className="wallet-currency">₹</span>
+        {rupees}
+        {paise && <span className="wallet-paise">.{paise}</span>}
+      </p>
+
+      <div className="wallet-actions">
+        <button className="wallet-pill is-primary" onClick={onPay} disabled={pendingTotal <= 0} type="button">
+          <WalletCards aria-hidden="true" size={16} strokeWidth={2.4} />
+          Pay
+        </button>
+        <button className="wallet-pill" onClick={() => setPage("money")} type="button">
+          <ReceiptText aria-hidden="true" size={16} strokeWidth={2.4} />
+          Receipts
+        </button>
+      </div>
+
+      {atGate.length > 0 && (
+        <button className="wallet-gate" onClick={() => onAnswerGate(atGate[0])} type="button">
+          <span>
+            <strong>
+              {atGate.length === 1 ? atGate[0].visitorName : `${atGate.length} at the gate`}
+            </strong>
+            <small>{atGate.length === 1 ? atGate[0].purposeLabel : "Waiting on you"}</small>
+          </span>
+          <FaceStack people={atGate.map((v) => ({ id: v.id, name: v.visitorName }))} />
+        </button>
+      )}
+
+      <section className="wallet-sheet">
+        <div className="wallet-sheet-head">
+          <h2>Activity</h2>
+          <button className="text-button inline" onClick={() => setPage("money")} type="button">
+            All
+          </button>
+        </div>
+
+        {rows.length === 0 && <p className="wallet-empty">Nothing yet.</p>}
+
+        <ul className="wallet-rows">
+          {rows.map((row) => (
+            <li className="wallet-row" key={row.id}>
+              <span className={`wallet-icon tone-${row.tone || "plain"}`} aria-hidden="true">
+                <Icon name={ACTIVITY_ICON[row.kind]} size={16} />
+                {row.tone && <i className="wallet-status" />}
+              </span>
+
+              <span className="wallet-row-body">
+                <strong>{row.name}</strong>
+                <small>{row.detail}</small>
+              </span>
+
+              {row.kind === "gate" && row.tone === "urgent" ? (
+                /* Tick and cross decide it here. Two taps to answer a doorbell
+                   was one too many; the sheet is still there from the card
+                   above for anyone who wants the visitor's full details. */
+                <span className="wallet-decide">
+                  <button
+                    className="decide-key is-yes"
+                    onClick={() => onDecide(row.visit.id, true)}
+                    disabled={busy}
+                    type="button"
+                    aria-label={`Let ${row.visit.visitorName} in`}
+                  >
+                    <Check aria-hidden="true" size={18} strokeWidth={3} />
+                  </button>
+                  <button
+                    className="decide-key is-no"
+                    onClick={() => onDecide(row.visit.id, false)}
+                    disabled={busy}
+                    type="button"
+                    aria-label={`Turn ${row.visit.visitorName} away`}
+                  >
+                    <X aria-hidden="true" size={18} strokeWidth={3} />
+                  </button>
+                </span>
+              ) : row.kind === "receipt" ? (
+                <span className="wallet-row-right">
+                  <span className="is-paid">{row.right}</span>
+                  <ReceiptButton
+                    payment={row.payment}
+                    downloadReceipt={downloadReceipt}
+                    busyId={receiptBusyId}
+                  />
+                </span>
+              ) : (
+                <span className={`wallet-row-right${row.tone === "due" ? " is-due" : ""}`}>
+                  {row.right}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 function TodayFeed({
   data,
   gate,
@@ -2585,7 +3069,18 @@ function TodayFeed({
   );
 }
 
-function OwnerPayments({ payments, title, emptyTitle, payNow, setPage, hideBack = false }) {
+/**
+ * Bills to pay, as rows.
+ *
+ * Each used to be a card carrying its own kicker, its own big figure, a line
+ * of explanation and an inline amount box — four bills meant four of those
+ * stacked down the screen, each restating what the screen already said.
+ *
+ * A row names the bill and shows what it costs. Tapping it opens the keypad
+ * for that bill, so paying one named month is still a thing you can do; it is
+ * the same sheet the Pay button opens, just aimed at one row.
+ */
+function OwnerPayments({ payments, emptyTitle, onPayOne, setPage, hideBack = false }) {
   const payable = payments.filter((payment) => payment.status !== "paid");
 
   return (
@@ -2595,19 +3090,29 @@ function OwnerPayments({ payments, title, emptyTitle, payNow, setPage, hideBack 
           <BackButton onClick={() => setPage("dashboard")} />
         </div>
       )}
-      <section className="list-grid">
+
+      <ul className="wallet-rows">
         {payable.map((payment) => (
-          <article className="bill-card" key={payment._id}>
-            <p className="card-kicker">
-              {paymentLabel(payment)}
-            </p>
-            <h2>{money(payment.amount)}</h2>
-            <p>{title}</p>
-            <PaymentAmountControl maxAmount={Number(payment.amount || 0)} payNow={payNow} payment={payment} />
-          </article>
+          <Row
+            key={payment._id}
+            icon="payment"
+            tone="due"
+            name={paymentLabel(payment)}
+            detail="Due"
+            action={
+              <button
+                className="wallet-answer"
+                onClick={() => onPayOne(payment)}
+                type="button"
+              >
+                {money(payment.amount)}
+              </button>
+            }
+          />
         ))}
-      </section>
-      {payable.length === 0 && <EmptyState title={emptyTitle} />}
+      </ul>
+
+      {payable.length === 0 && <p className="wallet-empty">{emptyTitle}</p>}
     </>
   );
 }
@@ -2666,45 +3171,127 @@ function OwnerHistory({ paid, setPage, downloadReceipt, receiptBusyId, hideBack 
   );
 }
 
+/**
+ * The resident's account, built like the profile screen Tahir picked: a light
+ * panel carrying the name at poster size, then a dark panel holding the
+ * figures and the rows.
+ *
+ * Everything the old screen did, it still does — the name, the flat, the phone
+ * and email, editing, support, the balance and signing out. What changed is
+ * that the name is the screen rather than a heading on a card, and the
+ * contact details are rows you can act on rather than two lines of grey text.
+ */
 function OwnerProfile({ data, profileDue, setPage, logout }) {
-  return (
-    <>
-      <div className="profile-card">
-        <div className="avatar">{(data?.name || "N").slice(0, 1).toUpperCase()}</div>
-        <h2>{data?.name || "Owner"}</h2>
-        <p>Flat {data?.flatNumber || "--"}</p>
-        <div className="profile-lines">
-          <span>
-            <Phone aria-hidden="true" size={15} strokeWidth={2.3} />
-            {data?.phone || "Phone not added"}
-          </span>
-          <span>
-            <Mail aria-hidden="true" size={15} strokeWidth={2.3} />
-            {data?.email || "Email not added"}
-          </span>
-        </div>
-        <div className="button-row center">
-          <button className="primary-button" onClick={() => setPage("editProfile")} type="button">
-            <Edit3 aria-hidden="true" size={18} strokeWidth={2.3} />
-            Edit account
-          </button>
-          <button className="secondary-button" onClick={() => setPage("support")} type="button">
-            <MessageCircle aria-hidden="true" size={18} strokeWidth={2.3} />
-            Support
-          </button>
-        </div>
-      </div>
+  const name = data?.name || "Resident";
+  const initial = name.trim().charAt(0).toUpperCase();
+  const paid = data?.paid || [];
+  const paidTotal = paymentTotal(paid, "paid");
+  const settled = profileDue <= 0;
 
-      <section className="stats-grid">
-        <StatCard label="Balance status" value={profileDue > 0 ? "Outstanding" : "Settled"} tone={profileDue > 0 ? "red" : "green"} />
-        <StatCard label="Outstanding" value={money(profileDue)} tone="blue" />
+  return (
+    <div className="profile">
+      <section className="profile-head">
+        <span className="profile-chip" aria-hidden="true">{initial}</span>
+
+        <h2 className="profile-name">{name}</h2>
+        <p className="profile-flat">Flat {data?.flatNumber || "--"}</p>
+
+        <div className="profile-pills">
+          <span className={`profile-state${settled ? " is-settled" : ""}`}>
+            {settled ? "ALL SETTLED" : `${money(profileDue)} DUE`}
+          </span>
+
+          <button
+            className="profile-dot"
+            onClick={() => setPage("editProfile")}
+            type="button"
+            aria-label="Edit account"
+          >
+            <Edit3 aria-hidden="true" size={16} strokeWidth={2.4} />
+          </button>
+          <button
+            className="profile-dot"
+            onClick={() => setPage("support")}
+            type="button"
+            aria-label="Support"
+          >
+            <MessageCircle aria-hidden="true" size={16} strokeWidth={2.4} />
+          </button>
+        </div>
+
+        {/* Stands in for the photograph the reference bleeds off the right —
+            a monogram, since a society has no portrait of its residents. */}
+        <span className="profile-monogram" aria-hidden="true">{initial}</span>
       </section>
 
-      <button className="danger-button full" onClick={logout} type="button">
-        <LogOut aria-hidden="true" size={18} strokeWidth={2.3} />
-        Logout
-      </button>
-    </>
+      <section className="profile-body">
+        <h3 className="profile-section">Your record</h3>
+        <div className="profile-figures">
+          <article className="profile-figure">
+            <strong>{money(paidTotal)}</strong>
+            <span>Paid</span>
+          </article>
+          <article className="profile-figure">
+            <strong>{paid.length}</strong>
+            <span>Receipts</span>
+          </article>
+          <article className="profile-figure">
+            <strong>{money(profileDue)}</strong>
+            <span>Due</span>
+          </article>
+        </div>
+
+        <div className="profile-section-head">
+          <h3 className="profile-section">Details</h3>
+          <button className="text-button inline" onClick={() => setPage("editProfile")} type="button">
+            Edit
+          </button>
+        </div>
+
+        <ul className="profile-rows">
+          <li className="profile-row">
+            <span className="profile-row-icon" aria-hidden="true">
+              <Phone size={16} strokeWidth={2.3} />
+            </span>
+            <span className="profile-row-body">
+              <strong>{data?.phone || "Not added"}</strong>
+              <small>Phone</small>
+            </span>
+          </li>
+          <li className="profile-row">
+            <span className="profile-row-icon" aria-hidden="true">
+              <Mail size={16} strokeWidth={2.3} />
+            </span>
+            <span className="profile-row-body">
+              <strong>{data?.email || "Not added"}</strong>
+              <small>Email</small>
+            </span>
+          </li>
+          <li className="profile-row">
+            <span className="profile-row-icon" aria-hidden="true">
+              <MessageCircle size={16} strokeWidth={2.3} />
+            </span>
+            <span className="profile-row-body">
+              <strong>Raise a request</strong>
+              <small>Something needs fixing</small>
+            </span>
+            <button
+              className="profile-go"
+              onClick={() => setPage("support")}
+              type="button"
+              aria-label="Raise a request"
+            >
+              <ArrowLeft aria-hidden="true" size={16} strokeWidth={2.6} />
+            </button>
+          </li>
+        </ul>
+
+        <button className="profile-signout" onClick={logout} type="button">
+          <LogOut aria-hidden="true" size={17} strokeWidth={2.4} />
+          Sign out
+        </button>
+      </section>
+    </div>
   );
 }
 
@@ -2909,6 +3496,8 @@ export default function SocietyApp() {
   // The visitor currently being answered in the sheet, from any screen.
   const [sheetVisit, setSheetVisit] = useState(null);
   const [paySheetOpen, setPaySheetOpen] = useState(false);
+  // Which bill the keypad is aimed at. null means the whole outstanding total.
+  const [payTarget, setPayTarget] = useState(null);
   const [arriveOutcome, setArriveOutcome] = useState(null);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [runtimeRazorpayKey, setRuntimeRazorpayKey] = useState("");
@@ -4217,8 +4806,17 @@ export default function SocietyApp() {
 
   const adminMembers = Array.isArray(data) ? data : [];
   const ownerData = !Array.isArray(data) ? data : null;
+  /* Was paymentTotal(ownerData?.due) alone, which left out the current month's
+     charge: the account screen told a resident they were settled while the home
+     screen showed the same ₹1,509 outstanding. One figure, one meaning. */
   const profileDue = useMemo(
-    () => paymentTotal(ownerData?.due || [], "pending"),
+    () =>
+      paymentTotal(
+        [...(ownerData?.current || []), ...(ownerData?.due || [])].filter(
+          (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
+        ),
+        "pending",
+      ),
     [ownerData],
   );
 
@@ -4311,33 +4909,28 @@ export default function SocietyApp() {
     <>
       <AppShell
         title={title}
-        subtitle={
-          // Screen-specific where the screen is about one thing; otherwise the
-          // role's own line. "dashboard" is not shared: it means something
-          // different to a resident than to the office.
-          PAGE_SUBTITLES[page] ||
-          (role === "admin"
-            ? ADMIN_SUBTITLES[page] || "Collections, residents, reports, and service requests"
-            : role === "guard"
-              ? "Visitors at the gate"
-              : OWNER_SUBTITLES[page] || "Your flat, your dues, your gate")
-        }
         page={page}
         setPage={setPage}
         navItems={navItems}
+        bare={role === "owner" && (page === "dashboard" || page === "profile")}
         onLogout={logout}
         headerActions={
           role === "admin" ? (
             <>
-              <button className="secondary-button slim" onClick={openComplaints} type="button">
-                Requests
+              {/* Icon-only on a phone: two text pills beside a centred title
+                  wrapped onto a second row and collided with it. */}
+              <button className="bar-button" onClick={openComplaints} type="button" aria-label="Service requests">
+                <Bell aria-hidden="true" size={18} strokeWidth={2.3} />
+                <span>Requests</span>
               </button>
               <button
-                className="secondary-button slim"
+                className="bar-button"
                 onClick={() => setPage("account")}
                 type="button"
+                aria-label="My account"
               >
-                Account
+                <User aria-hidden="true" size={18} strokeWidth={2.3} />
+                <span>Account</span>
               </button>
             </>
           ) : null
@@ -4541,17 +5134,18 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "dashboard" && (
-          <TodayFeed
+          <WalletHome
             data={ownerData}
             gate={gate}
             notices={notices}
             pendingTotal={ownerPendingTotal}
             setPage={setPage}
             onAnswerGate={setSheetVisit}
+            onDecide={decideVisitor}
+            busy={busy}
             onPay={() => setPaySheetOpen(true)}
             downloadReceipt={downloadReceipt}
             receiptBusyId={receiptBusyId}
-            refreshing={refreshing}
           />
         )}
 
@@ -4564,7 +5158,23 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "money" && (
-          <>
+          <Screen
+            label={ownerPendingTotal > 0 ? "Outstanding" : "Nothing owed"}
+            value={money(ownerPendingTotal)}
+            caption={
+              ownerPendingTotal > 0
+                ? "Maintenance, due now"
+                : "Every bill is settled"
+            }
+            actions={
+              ownerPendingTotal > 0 ? (
+                <button className="wallet-pill is-primary" onClick={() => setPaySheetOpen(true)} type="button">
+                  <WalletCards aria-hidden="true" size={16} strokeWidth={2.4} />
+                  Pay
+                </button>
+              ) : null
+            }
+          >
             <SegmentedTabs
               tabs={[
                 { value: "owing", label: "To pay" },
@@ -4576,9 +5186,11 @@ export default function SocietyApp() {
             {moneyTab === "owing" ? (
               <OwnerPayments
                 payments={[...(ownerData?.current || []), ...(ownerData?.due || [])]}
-                title="What you owe"
-                emptyTitle="Nothing to pay"
-                payNow={payNow}
+                emptyTitle="Nothing to pay."
+                onPayOne={(payment) => {
+                  setPayTarget(payment);
+                  setPaySheetOpen(true);
+                }}
                 setPage={setPage}
                 hideBack
               />
@@ -4591,7 +5203,7 @@ export default function SocietyApp() {
                 hideBack
               />
             )}
-          </>
+          </Screen>
         )}
 
         {role === "admin" && page === "money" && (
@@ -4639,9 +5251,11 @@ export default function SocietyApp() {
         {role === "owner" && page === "payment" && (
           <OwnerPayments
             payments={ownerData?.current || []}
-            title="Current maintenance due"
-            emptyTitle="No current dues"
-            payNow={payNow}
+            emptyTitle="No current dues."
+            onPayOne={(payment) => {
+              setPayTarget(payment);
+              setPaySheetOpen(true);
+            }}
             setPage={setPage}
           />
         )}
@@ -4649,9 +5263,11 @@ export default function SocietyApp() {
         {role === "owner" && page === "due" && (
           <OwnerPayments
             payments={ownerData?.due || []}
-            title="Outstanding balance"
-            emptyTitle="No outstanding dues"
-            payNow={payNow}
+            emptyTitle="No outstanding dues."
+            onPayOne={(payment) => {
+              setPayTarget(payment);
+              setPaySheetOpen(true);
+            }}
             setPage={setPage}
           />
         )}
@@ -4704,11 +5320,15 @@ export default function SocietyApp() {
 
       <PaySheet
         open={paySheetOpen}
-        onClose={() => setPaySheetOpen(false)}
-        maxAmount={ownerPendingTotal}
-        payment={ownerPayablePayment}
+        onClose={() => {
+          setPaySheetOpen(false);
+          setPayTarget(null);
+        }}
+        maxAmount={payTarget ? Number(payTarget.amount || 0) : ownerPendingTotal}
+        payment={payTarget || ownerPayablePayment}
         payNow={async (payment, amount) => {
           setPaySheetOpen(false);
+          setPayTarget(null);
           await payNow(payment, amount);
         }}
         busy={busy}
