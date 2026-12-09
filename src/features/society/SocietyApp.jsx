@@ -3171,45 +3171,127 @@ function OwnerHistory({ paid, setPage, downloadReceipt, receiptBusyId, hideBack 
   );
 }
 
+/**
+ * The resident's account, built like the profile screen Tahir picked: a light
+ * panel carrying the name at poster size, then a dark panel holding the
+ * figures and the rows.
+ *
+ * Everything the old screen did, it still does — the name, the flat, the phone
+ * and email, editing, support, the balance and signing out. What changed is
+ * that the name is the screen rather than a heading on a card, and the
+ * contact details are rows you can act on rather than two lines of grey text.
+ */
 function OwnerProfile({ data, profileDue, setPage, logout }) {
-  return (
-    <>
-      <div className="profile-card">
-        <div className="avatar">{(data?.name || "N").slice(0, 1).toUpperCase()}</div>
-        <h2>{data?.name || "Owner"}</h2>
-        <p>Flat {data?.flatNumber || "--"}</p>
-        <div className="profile-lines">
-          <span>
-            <Phone aria-hidden="true" size={15} strokeWidth={2.3} />
-            {data?.phone || "Phone not added"}
-          </span>
-          <span>
-            <Mail aria-hidden="true" size={15} strokeWidth={2.3} />
-            {data?.email || "Email not added"}
-          </span>
-        </div>
-        <div className="button-row center">
-          <button className="primary-button" onClick={() => setPage("editProfile")} type="button">
-            <Edit3 aria-hidden="true" size={18} strokeWidth={2.3} />
-            Edit account
-          </button>
-          <button className="secondary-button" onClick={() => setPage("support")} type="button">
-            <MessageCircle aria-hidden="true" size={18} strokeWidth={2.3} />
-            Support
-          </button>
-        </div>
-      </div>
+  const name = data?.name || "Resident";
+  const initial = name.trim().charAt(0).toUpperCase();
+  const paid = data?.paid || [];
+  const paidTotal = paymentTotal(paid, "paid");
+  const settled = profileDue <= 0;
 
-      <section className="stats-grid">
-        <StatCard label="Balance status" value={profileDue > 0 ? "Outstanding" : "Settled"} tone={profileDue > 0 ? "red" : "green"} />
-        <StatCard label="Outstanding" value={money(profileDue)} tone="blue" />
+  return (
+    <div className="profile">
+      <section className="profile-head">
+        <span className="profile-chip" aria-hidden="true">{initial}</span>
+
+        <h2 className="profile-name">{name}</h2>
+        <p className="profile-flat">Flat {data?.flatNumber || "--"}</p>
+
+        <div className="profile-pills">
+          <span className={`profile-state${settled ? " is-settled" : ""}`}>
+            {settled ? "ALL SETTLED" : `${money(profileDue)} DUE`}
+          </span>
+
+          <button
+            className="profile-dot"
+            onClick={() => setPage("editProfile")}
+            type="button"
+            aria-label="Edit account"
+          >
+            <Edit3 aria-hidden="true" size={16} strokeWidth={2.4} />
+          </button>
+          <button
+            className="profile-dot"
+            onClick={() => setPage("support")}
+            type="button"
+            aria-label="Support"
+          >
+            <MessageCircle aria-hidden="true" size={16} strokeWidth={2.4} />
+          </button>
+        </div>
+
+        {/* Stands in for the photograph the reference bleeds off the right —
+            a monogram, since a society has no portrait of its residents. */}
+        <span className="profile-monogram" aria-hidden="true">{initial}</span>
       </section>
 
-      <button className="danger-button full" onClick={logout} type="button">
-        <LogOut aria-hidden="true" size={18} strokeWidth={2.3} />
-        Logout
-      </button>
-    </>
+      <section className="profile-body">
+        <h3 className="profile-section">Your record</h3>
+        <div className="profile-figures">
+          <article className="profile-figure">
+            <strong>{money(paidTotal)}</strong>
+            <span>Paid</span>
+          </article>
+          <article className="profile-figure">
+            <strong>{paid.length}</strong>
+            <span>Receipts</span>
+          </article>
+          <article className="profile-figure">
+            <strong>{money(profileDue)}</strong>
+            <span>Due</span>
+          </article>
+        </div>
+
+        <div className="profile-section-head">
+          <h3 className="profile-section">Details</h3>
+          <button className="text-button inline" onClick={() => setPage("editProfile")} type="button">
+            Edit
+          </button>
+        </div>
+
+        <ul className="profile-rows">
+          <li className="profile-row">
+            <span className="profile-row-icon" aria-hidden="true">
+              <Phone size={16} strokeWidth={2.3} />
+            </span>
+            <span className="profile-row-body">
+              <strong>{data?.phone || "Not added"}</strong>
+              <small>Phone</small>
+            </span>
+          </li>
+          <li className="profile-row">
+            <span className="profile-row-icon" aria-hidden="true">
+              <Mail size={16} strokeWidth={2.3} />
+            </span>
+            <span className="profile-row-body">
+              <strong>{data?.email || "Not added"}</strong>
+              <small>Email</small>
+            </span>
+          </li>
+          <li className="profile-row">
+            <span className="profile-row-icon" aria-hidden="true">
+              <MessageCircle size={16} strokeWidth={2.3} />
+            </span>
+            <span className="profile-row-body">
+              <strong>Raise a request</strong>
+              <small>Something needs fixing</small>
+            </span>
+            <button
+              className="profile-go"
+              onClick={() => setPage("support")}
+              type="button"
+              aria-label="Raise a request"
+            >
+              <ArrowLeft aria-hidden="true" size={16} strokeWidth={2.6} />
+            </button>
+          </li>
+        </ul>
+
+        <button className="profile-signout" onClick={logout} type="button">
+          <LogOut aria-hidden="true" size={17} strokeWidth={2.4} />
+          Sign out
+        </button>
+      </section>
+    </div>
   );
 }
 
@@ -4724,8 +4806,17 @@ export default function SocietyApp() {
 
   const adminMembers = Array.isArray(data) ? data : [];
   const ownerData = !Array.isArray(data) ? data : null;
+  /* Was paymentTotal(ownerData?.due) alone, which left out the current month's
+     charge: the account screen told a resident they were settled while the home
+     screen showed the same ₹1,509 outstanding. One figure, one meaning. */
   const profileDue = useMemo(
-    () => paymentTotal(ownerData?.due || [], "pending"),
+    () =>
+      paymentTotal(
+        [...(ownerData?.current || []), ...(ownerData?.due || [])].filter(
+          (payment) => payment.status !== "paid" && Number(payment.amount || 0) > 0,
+        ),
+        "pending",
+      ),
     [ownerData],
   );
 
@@ -4821,7 +4912,7 @@ export default function SocietyApp() {
         page={page}
         setPage={setPage}
         navItems={navItems}
-        bare={role === "owner" && page === "dashboard"}
+        bare={role === "owner" && (page === "dashboard" || page === "profile")}
         onLogout={logout}
         headerActions={
           role === "admin" ? (
