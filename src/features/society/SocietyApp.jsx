@@ -16,6 +16,7 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  Check,
   CheckCircle2,
   Clock,
   CreditCard,
@@ -2628,7 +2629,9 @@ function WalletHome({
   pendingTotal,
   setPage,
   onAnswerGate,
+  onDecide,
   onPay,
+  busy,
   downloadReceipt,
   receiptBusyId,
 }) {
@@ -2718,13 +2721,29 @@ function WalletHome({
               </span>
 
               {row.kind === "gate" && row.tone === "urgent" ? (
-                <button
-                  className="wallet-answer"
-                  onClick={() => onAnswerGate(row.visit)}
-                  type="button"
-                >
-                  Answer
-                </button>
+                /* Tick and cross decide it here. Two taps to answer a doorbell
+                   was one too many; the sheet is still there from the card
+                   above for anyone who wants the visitor's full details. */
+                <span className="wallet-decide">
+                  <button
+                    className="decide-key is-yes"
+                    onClick={() => onDecide(row.visit.id, true)}
+                    disabled={busy}
+                    type="button"
+                    aria-label={`Let ${row.visit.visitorName} in`}
+                  >
+                    <Check aria-hidden="true" size={18} strokeWidth={3} />
+                  </button>
+                  <button
+                    className="decide-key is-no"
+                    onClick={() => onDecide(row.visit.id, false)}
+                    disabled={busy}
+                    type="button"
+                    aria-label={`Turn ${row.visit.visitorName} away`}
+                  >
+                    <X aria-hidden="true" size={18} strokeWidth={3} />
+                  </button>
+                </span>
               ) : row.kind === "receipt" ? (
                 <span className="wallet-row-right">
                   <span className="is-paid">{row.right}</span>
@@ -4816,6 +4835,8 @@ export default function SocietyApp() {
             pendingTotal={ownerPendingTotal}
             setPage={setPage}
             onAnswerGate={setSheetVisit}
+            onDecide={decideVisitor}
+            busy={busy}
             onPay={() => setPaySheetOpen(true)}
             downloadReceipt={downloadReceipt}
             receiptBusyId={receiptBusyId}

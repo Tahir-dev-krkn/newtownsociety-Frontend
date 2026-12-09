@@ -3634,3 +3634,24 @@ textarea::placeholder { color: #7d6b57; }
   .wallet-sheet { padding-bottom: 104px; }
   .wallet + * { padding-bottom: 0; }
 }
+
+/* Answering from the row itself. Big enough for a thumb, far enough apart
+   that a yes is never a mis-tapped no. */
+.wallet-decide { display: flex; gap: 10px; flex: 0 0 auto; }
+
+.decide-key {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.decide-key:active { transform: scale(0.92); }
+.decide-key:disabled { opacity: 0.5; cursor: default; }
+
+.decide-key.is-yes { background: #2f6b34; color: #fdf8ef; }
+.decide-key.is-no { background: #f3ded9; color: #a33b3f; }
