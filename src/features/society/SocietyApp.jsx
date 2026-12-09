@@ -90,6 +90,17 @@ const chartOptions = {
   },
 };
 
+/* The sheet is white, so a chart inside it needs dark ink — chartOptions is
+   written for the dark canvas and cannot be reused there. */
+const chartOptionsLight = {
+  ...chartOptions,
+  plugins: { legend: { labels: { color: "#5f574e", boxWidth: 12, font: { size: 12 } } } },
+  scales: {
+    x: { ticks: { color: "#857c72" }, grid: { display: false } },
+    y: { ticks: { color: "#857c72" }, grid: { color: "rgba(21, 19, 15, 0.08)" } },
+  },
+};
+
 const iconMap = {
   addMember: UserPlus,
   dashboard: Gauge,
@@ -809,66 +820,59 @@ function AdminDashboard({ members, setPage, openComplaints, refreshing }) {
   });
 
   return (
-    <>
-      <div className="quick-actions">
-        <button className="primary-button" onClick={() => setPage("members")} type="button">
-          <Users aria-hidden="true" size={18} strokeWidth={2.3} />
-          Manage residents
-        </button>
-        <button className="secondary-button" onClick={openComplaints} type="button">
-          <Bell aria-hidden="true" size={18} strokeWidth={2.3} />
-          Service requests
-        </button>
-      </div>
+    <Screen
+      label="Outstanding"
+      value={money(totalPending)}
+      caption={
+        pendingMembers
+          ? `${pendingMembers} flat${pendingMembers === 1 ? "" : "s"} behind, of ${owners.length}`
+          : `All ${owners.length} flats are settled`
+      }
+      actions={
+        <>
+          <button className="wallet-pill is-primary" onClick={() => setPage("members")} type="button">
+            <Users aria-hidden="true" size={16} strokeWidth={2.4} />
+            Residents
+          </button>
+          <button className="wallet-pill" onClick={openComplaints} type="button">
+            <Bell aria-hidden="true" size={16} strokeWidth={2.4} />
+            Requests
+          </button>
+        </>
+      }
+      sheetTitle="This year"
+      sheetAction={
+        refreshing ? <span className="status-pill">Refreshing</span> : null
+      }
+    >
+      <ul className="wallet-rows">
+        <Row icon="payment" tone="paid" name="Collected" detail="Paid in full" right={money(totalPaid)} rightTone="paid" />
+        <Row icon="due" tone="due" name="Outstanding" detail="Still owed" right={money(totalPending)} rightTone="due" />
+        <Row icon="members" name="Flats on the list" detail="Residents" right={owners.length} />
+        <Row
+          icon="due"
+          tone={pendingMembers ? "due" : undefined}
+          name="Overdue flats"
+          detail={pendingMembers ? "Need chasing" : "None"}
+          right={pendingMembers}
+          rightTone={pendingMembers ? "due" : undefined}
+        />
+      </ul>
 
-      {/* The same four figures as before, as grouped rows rather than tiles.
-          A row fits a label and a value on one line, so four of them take the
-          space two tiles did and the numbers line up to be compared. */}
-      <section className="group">
-        <p className="group-label">Collection</p>
-        <div className="group-rows">
-          <button className="group-row" onClick={() => setPage("money")} type="button">
-            <span>Collected</span>
-            <strong className="is-good">{money(totalPaid)}</strong>
-          </button>
-          <button className="group-row" onClick={() => setPage("money")} type="button">
-            <span>Outstanding</span>
-            <strong className="is-bad">{money(totalPending)}</strong>
-          </button>
-        </div>
-      </section>
-
-      <section className="group">
-        <p className="group-label">Residents</p>
-        <div className="group-rows">
-          <button className="group-row" onClick={() => setPage("members")} type="button">
-            <span>Flats on the list</span>
-            <strong>{owners.length}</strong>
-          </button>
-          <button className="group-row" onClick={() => setPage("money")} type="button">
-            <span>Overdue flats</span>
-            <strong className={pendingMembers ? "is-bad" : ""}>{pendingMembers}</strong>
-          </button>
-        </div>
-      </section>
-
-      <section className="panel chart-panel">
-        <div className="panel-heading">
-          <h2>Collection summary</h2>
-          {refreshing && <span className="status-pill">Refreshing</span>}
-        </div>
+      <div className="chart-wrap">
+        <h3 className="profile-section">Month by month</h3>
         <Bar
           data={{
             labels: MONTHS.map((month) => month.slice(0, 3)),
             datasets: [
-              { label: "Paid", data: monthlyPaid, backgroundColor: "#16a34a", borderRadius: 8 },
-              { label: "Outstanding", data: monthlyPending, backgroundColor: "#dc2626", borderRadius: 8 },
+              { label: "Paid", data: monthlyPaid, backgroundColor: "#2f9e63", borderRadius: 8 },
+              { label: "Outstanding", data: monthlyPending, backgroundColor: "#e0565b", borderRadius: 8 },
             ],
           }}
-          options={chartOptions}
+          options={chartOptionsLight}
         />
-      </section>
-    </>
+      </div>
+    </Screen>
   );
 }
 
@@ -945,8 +949,26 @@ function MembersScreen({
       return 0;
     });
 
+  const owners = members.filter((member) => member.role === "owner");
+  const behind = owners.filter((member) => Number(member.pendingAmount || 0) > 0).length;
+
   return (
-    <>
+    <Screen
+      label="Flats on the list"
+      value={owners.length}
+      caption={behind ? `${behind} behind on maintenance` : "All settled"}
+      actions={
+        <button className="wallet-pill is-primary" onClick={() => setPage("addMember")} type="button">
+          <Plus aria-hidden="true" size={16} strokeWidth={2.4} />
+          New resident
+        </button>
+      }
+      sheetTitle={
+        filteredMembers.length === owners.length
+          ? "Everyone"
+          : `${filteredMembers.length} of ${owners.length}`
+      }
+    >
       <div className="toolbar">
         <TextField label="Search" value={search} onChange={setSearch} placeholder="Name or flat" />
         <SelectField label="Status" value={filter} onChange={setFilter}>
@@ -959,10 +981,6 @@ function MembersScreen({
           <option value="high">High to low</option>
           <option value="low">Low to high</option>
         </SelectField>
-        <button className="primary-button" onClick={() => setPage("addMember")} type="button">
-          <Plus aria-hidden="true" size={18} strokeWidth={2.3} />
-          New resident
-        </button>
       </div>
 
       <section className="list-grid">
@@ -1011,7 +1029,7 @@ function MembersScreen({
       </section>
 
       {filteredMembers.length === 0 && <EmptyState title="No residents found" />}
-    </>
+    </Screen>
   );
 }
 
@@ -2079,66 +2097,94 @@ function GuardBoardScreen({ board, override, markLeave, busy, setPage, refreshin
   };
 
   return (
-    <>
-      <button className="primary-button" onClick={() => setPage("gateArrive")} type="button">
-        <Plus aria-hidden="true" size={16} strokeWidth={2.4} /> Somebody is at the gate
-      </button>
-
-      <section className="list-grid">
-        <p className="section-kicker">Waiting on the flat</p>
+    <Screen
+      label={waiting.length ? "Waiting on a flat" : "At the gate"}
+      value={waiting.length || inside.length}
+      caption={
+        waiting.length
+          ? `${inside.length} inside`
+          : inside.length
+            ? "Nobody waiting"
+            : "Nobody here"
+      }
+      actions={
+        <button className="wallet-pill is-primary" onClick={() => setPage("gateArrive")} type="button">
+          <Plus aria-hidden="true" size={16} strokeWidth={2.4} />
+          Log an arrival
+        </button>
+      }
+      sheetTitle="The gate"
+    >
+      <ul className="wallet-rows">
         {waiting.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} showFlat showRef>
-            {overrideFor === visit.id ? (
-              <div className="override-box">
-                <TextField
-                  label="Why are you letting them in without an answer?"
-                  value={reason}
-                  onChange={setReason}
-                  placeholder="Doctor, flat not answering"
-                />
-                <p className="muted">This goes on the day&rsquo;s register with your name.</p>
-                <div className="visit-actions">
-                  <button className="primary-button slim" onClick={submitOverride} disabled={busy} type="button">
-                    Let them in
-                  </button>
-                  <button className="ghost-button slim" onClick={() => setOverrideFor(null)} type="button">
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button className="ghost-button slim" onClick={() => setOverrideFor(visit.id)} type="button">
-                Let in without an answer
+          <Row
+            key={visit.id}
+            icon="gate"
+            tone="urgent"
+            name={visit.visitorName}
+            detail={`Flat ${visit.flatNumber} · ${visitLine(visit)}`}
+            action={
+              <button
+                className="wallet-answer"
+                onClick={() => setOverrideFor(overrideFor === visit.id ? null : visit.id)}
+                type="button"
+              >
+                {overrideFor === visit.id ? "Cancel" : "Let in"}
               </button>
-            )}
-          </VisitCard>
+            }
+          />
         ))}
-        {waiting.length === 0 && !refreshing && (
-          <EmptyState title="Nobody waiting" text="Visitors whose flat has not answered yet will appear here." />
-        )}
-      </section>
 
-      <section className="list-grid">
-        <p className="section-kicker">Inside</p>
-        {inside.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} showFlat showRef>
-            <button className="ghost-button slim" onClick={() => markLeave(visit.id)} disabled={busy} type="button">
-              <LogOut aria-hidden="true" size={15} strokeWidth={2.4} /> They have gone
+        {overrideFor && (
+          <li className="override-row">
+            <TextField
+              label="Why are you letting them in without an answer?"
+              value={reason}
+              onChange={setReason}
+              placeholder="Doctor, flat not answering"
+            />
+            <p className="muted">This goes on today&rsquo;s register with your name.</p>
+            <button className="primary-button" onClick={submitOverride} disabled={busy} type="button">
+              Let them in
             </button>
-          </VisitCard>
-        ))}
-        {inside.length === 0 && !refreshing && <EmptyState title="Nobody inside" text="Visitors let in will appear here until you mark them out." />}
-      </section>
+          </li>
+        )}
 
-      {expected.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">Expected today</p>
-          {expected.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} showFlat showRef />
-          ))}
-        </section>
+        {inside.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            tone="paid"
+            name={visit.visitorName}
+            detail={`Flat ${visit.flatNumber} · inside${visit.overstaying ? " over 12 hours" : ""}`}
+            action={
+              <button
+                className="wallet-answer"
+                onClick={() => markLeave(visit.id)}
+                disabled={busy}
+                type="button"
+              >
+                Gone
+              </button>
+            }
+          />
+        ))}
+
+        {expected.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            name={visit.visitorName}
+            detail={`Flat ${visit.flatNumber} · expected`}
+            right={timeAtGate(visit.loggedAt)}
+          />
+        ))}
+      </ul>
+
+      {waiting.length + inside.length + expected.length === 0 && !refreshing && (
+        <p className="wallet-empty">Nobody at the gate.</p>
       )}
-    </>
+    </Screen>
   );
 }
 
@@ -2166,9 +2212,18 @@ function GateArriveScreen({ logArrival, busy, setPage, outcome, clearOutcome }) 
   };
 
   return (
-    <>
-      <BackButton onClick={() => setPage("gateBoard")} label="The gate" />
-
+    <Screen
+      label="At the gate"
+      value={outcome ? outcome.headline === "LET THEM IN" ? "Let in" : "Asking" : "New"}
+      caption={outcome ? outcome.detail : "Who is standing there?"}
+      actions={
+        <button className="wallet-pill" onClick={() => setPage("gateBoard")} type="button">
+          <ArrowLeft aria-hidden="true" size={16} strokeWidth={2.4} />
+          The gate
+        </button>
+      }
+      sheetTitle="Log an arrival"
+    >
       {outcome && (
         <section className={`gate-outcome ${outcome.headline === "LET THEM IN" ? "is-in" : "is-wait"}`}>
           <strong>{outcome.headline}</strong>
@@ -2208,7 +2263,7 @@ function GateArriveScreen({ logArrival, busy, setPage, outcome, clearOutcome }) 
           {busy ? "Asking the flat..." : "Log them at the gate"}
         </button>
       </section>
-    </>
+    </Screen>
   );
 }
 
@@ -2259,7 +2314,16 @@ function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, ref
   const stillInside = (register && register.stillInsideFromEarlier) || [];
 
   return (
-    <>
+    <Screen
+      label="Through the gate today"
+      value={counts.visitors ?? 0}
+      caption={
+        counts.letInWithoutAsking
+          ? `${counts.letInWithoutAsking} let in without an answer`
+          : `${counts.inside ?? 0} inside now`
+      }
+      sheetTitle="The register"
+    >
       <section className="form-panel">
         <TextField label="Which day" value={day} onChange={setDay} type="date" />
       </section>
@@ -2312,7 +2376,7 @@ function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, ref
           ))}
         </section>
       )}
-    </>
+    </Screen>
   );
 }
 
@@ -4805,6 +4869,11 @@ export default function SocietyApp() {
   };
 
   const adminMembers = Array.isArray(data) ? data : [];
+  const adminPayments = adminMembers
+    .filter((member) => member.role === "owner")
+    .flatMap((member) => member.payments || []);
+  const adminCollected = paymentTotal(adminPayments, "paid");
+  const adminOutstanding = paymentTotal(adminPayments, "pending");
   const ownerData = !Array.isArray(data) ? data : null;
   /* Was paymentTotal(ownerData?.due) alone, which left out the current month's
      charge: the account screen told a resident they were settled while the home
@@ -4923,15 +4992,6 @@ export default function SocietyApp() {
                 <Bell aria-hidden="true" size={18} strokeWidth={2.3} />
                 <span>Requests</span>
               </button>
-              <button
-                className="bar-button"
-                onClick={() => setPage("account")}
-                type="button"
-                aria-label="My account"
-              >
-                <User aria-hidden="true" size={18} strokeWidth={2.3} />
-                <span>Account</span>
-              </button>
             </>
           ) : null
         }
@@ -5042,14 +5102,24 @@ export default function SocietyApp() {
         )}
 
         {role === "admin" && page === "notices" && (
-          <NoticesScreen
+          <Screen
+            label="Notices"
+            value={adminNotices.length}
+            caption={
+              adminNotices.length
+                ? "Everything the office has posted"
+                : "Nothing posted yet"
+            }
+          >
+            <NoticesScreen
             notices={adminNotices}
             postNotice={postNotice}
             togglePin={toggleNoticePin}
             removeNotice={removeNotice}
-            busy={busy}
-            reload={loadAdminNotices}
-          />
+              busy={busy}
+              reload={loadAdminNotices}
+            />
+          </Screen>
         )}
 
         {role === "admin" && page === "gateRegister" && (
@@ -5207,7 +5277,11 @@ export default function SocietyApp() {
         )}
 
         {role === "admin" && page === "money" && (
-          <>
+          <Screen
+            label="Outstanding"
+            value={money(adminOutstanding)}
+            caption={`Collected ${money(adminCollected)} so far`}
+          >
             <SegmentedTabs
               tabs={[
                 { value: "overdue", label: "Overdue" },
@@ -5245,7 +5319,7 @@ export default function SocietyApp() {
                 members={Array.isArray(data) ? data : []}
               />
             )}
-          </>
+          </Screen>
         )}
 
         {role === "owner" && page === "payment" && (

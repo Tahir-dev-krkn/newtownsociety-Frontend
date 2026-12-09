@@ -4606,3 +4606,53 @@ input, select, textarea {
   .profile-head { border-radius: 24px 24px 0 0; }
   .profile-body { border-radius: 24px; min-height: 0; padding-bottom: 28px; }
 }
+
+/* Pieces that moved onto a white sheet and still carried dark-canvas ink. */
+.chart-wrap {
+  margin-top: 26px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #faf8f5;
+  border: 1px solid var(--sheet-line);
+}
+
+.chart-wrap .profile-section { color: var(--sheet-ink); margin-bottom: 14px; }
+
+.screen-sheet .group-label,
+.screen-sheet .card-kicker { color: var(--sheet-muted); }
+
+.screen-sheet .status-pill {
+  background: #f1ede7;
+  color: var(--sheet-muted);
+}
+
+.screen-sheet .primary-button {
+  background: linear-gradient(135deg, #f0ad4e, #e09a3c);
+  color: #2a1a0c;
+}
+
+.screen-sheet .danger-button { background: #f8ecea; color: #a3302f; }
+
+.screen-sheet .stats-grid .stat-card {
+  background: #faf8f5;
+  border: 1px solid var(--sheet-line);
+  min-height: 0;
+  padding: 14px;
+}
+
+.screen-sheet .stat-card span { color: var(--sheet-muted); }
+.screen-sheet .stat-card strong { color: var(--sheet-ink); }
+
+/* The guard's override form, as a row in the register rather than a box
+   floating inside one. */
+.override-row {
+  display: block;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--sheet-line);
+}
+
+.override-row .primary-button { width: 100%; margin-top: 12px; }
+
+.screen-sheet .notice-pin-toggle,
+.screen-sheet .toolbar,
+.screen-sheet .field span { color: var(--sheet-ink); }
