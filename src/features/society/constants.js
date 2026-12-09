@@ -70,4 +70,7 @@ export const ADMIN_NAV = [
   { name: "money", label: "Money", icon: "payment" },
   { name: "notices", label: "Notices", icon: "notices" },
   { name: "gateRegister", label: "Gate", icon: "gate" },
+  /* Last, so the nav pill gives it the right-hand button the way the resident
+     and guard navs do. It used to be reachable only from a header icon. */
+  { name: "account", label: "Account", icon: "profile" },
 ];
