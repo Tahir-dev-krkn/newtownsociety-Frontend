@@ -70,17 +70,19 @@ const chartOptions = {
   maintainAspectRatio: false,
   plugins: {
     legend: {
-      labels: { color: "#334155", boxWidth: 12, font: { size: 12 } },
+      // Chart.js paints to a canvas, so it cannot read the CSS tokens — every
+      // colour here has to be restated when the theme changes.
+      labels: { color: "#c9b8a2", boxWidth: 12, font: { size: 12 } },
     },
   },
   scales: {
     x: {
-      ticks: { color: "#64748b" },
+      ticks: { color: "#a3907a" },
       grid: { display: false },
     },
     y: {
-      ticks: { color: "#64748b" },
-      grid: { color: "rgba(148, 163, 184, 0.18)" },
+      ticks: { color: "#a3907a" },
+      grid: { color: "rgba(246, 235, 218, 0.08)" },
     },
   },
 };
@@ -113,6 +115,7 @@ const ADMIN_TITLES = {
   account: "My account",
   gateRegister: "Gate register",
   gateGuards: "Gate staff",
+  money: "Money",
 };
 
 const OWNER_TITLES = {
@@ -120,6 +123,7 @@ const OWNER_TITLES = {
   payment: "Current dues",
   due: "Outstanding dues",
   history: "Receipts",
+  money: "Money",
   profile: "Account",
   editProfile: "Edit account",
   support: "Support request",
@@ -138,12 +142,25 @@ const GUARD_TITLES = {
  * "maintenance, payments, receipts" line under a heading that already reads
  * "My gate" is noise, and on a phone it wraps to two lines of it.
  */
+/* Shared by every role — these screens mean the same thing to all of them. */
 const PAGE_SUBTITLES = {
   visitors: "Who is at your gate, and who you are expecting",
   gateBoard: "Who is waiting, who is inside",
   gateArrive: "Ask the flat before anybody comes in",
   gateRegister: "Every arrival today, and every override",
   notices: "Announcements from the society office",
+};
+
+/* The rest read differently depending on who is looking. */
+const OWNER_SUBTITLES = {
+  dashboard: "What needs you today",
+  money: "What you owe, and what you have paid",
+};
+
+const ADMIN_SUBTITLES = {
+  dashboard: "How collection is going, and what needs attention",
+  money: "Overdue balances, payments, and reports",
+  members: "Every flat, and who lives there",
 };
 
 function Icon({ name, size = 18 }) {
@@ -316,6 +333,29 @@ function StatCard({ label, value, tone = "neutral", action, caption }) {
       <strong>{value}</strong>
       {caption && <small>{caption}</small>}
     </Element>
+  );
+}
+
+/**
+ * One screen, a few views. Used where several tabs were really one subject —
+ * money, chiefly — so the bottom bar can stay at five.
+ */
+function SegmentedTabs({ tabs, value, onChange }) {
+  return (
+    <div className="segmented" role="tablist">
+      {tabs.map((tab) => (
+        <button
+          key={tab.value}
+          className={`segmented-option${value === tab.value ? " is-active" : ""}`}
+          onClick={() => onChange(tab.value)}
+          role="tab"
+          aria-selected={value === tab.value}
+          type="button"
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -2297,14 +2337,16 @@ function OwnerDashboard({ data, setPage, payNow, notices = [], downloadReceipt, 
   );
 }
 
-function OwnerPayments({ payments, title, emptyTitle, payNow, setPage }) {
+function OwnerPayments({ payments, title, emptyTitle, payNow, setPage, hideBack = false }) {
   const payable = payments.filter((payment) => payment.status !== "paid");
 
   return (
     <>
-      <div className="quick-actions">
-        <BackButton onClick={() => setPage("dashboard")} />
-      </div>
+      {!hideBack && (
+        <div className="quick-actions">
+          <BackButton onClick={() => setPage("dashboard")} />
+        </div>
+      )}
       <section className="list-grid">
         {payable.map((payment) => (
           <article className="bill-card" key={payment._id}>
@@ -2338,12 +2380,14 @@ function ReceiptButton({ payment, downloadReceipt, busyId }) {
   );
 }
 
-function OwnerHistory({ paid, setPage, downloadReceipt, receiptBusyId }) {
+function OwnerHistory({ paid, setPage, downloadReceipt, receiptBusyId, hideBack = false }) {
   return (
     <>
-      <div className="quick-actions">
-        <BackButton onClick={() => setPage("dashboard")} />
-      </div>
+      {!hideBack && (
+        <div className="quick-actions">
+          <BackButton onClick={() => setPage("dashboard")} />
+        </div>
+      )}
       <section className="list-grid">
         {(paid || []).map((payment) => {
           const methodLabel = paymentMethodLabel(payment);
@@ -2612,6 +2656,8 @@ export default function SocietyApp() {
   const [register, setRegister] = useState(null);
   const [guards, setGuards] = useState([]);
   const [registerDay, setRegisterDay] = useState("");
+  const [moneyTab, setMoneyTab] = useState("owing");
+  const [adminMoneyTab, setAdminMoneyTab] = useState("overdue");
   const [arriveOutcome, setArriveOutcome] = useState(null);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [runtimeRazorpayKey, setRuntimeRazorpayKey] = useState("");
@@ -2932,7 +2978,8 @@ export default function SocietyApp() {
         const members = await apiRequest("/members", { token });
         setData(Array.isArray(members) ? members : []);
 
-        if (page === "history") {
+        // "money" folds the old Payments tab in, so it needs the same data.
+        if (page === "history" || page === "money") {
           const paymentData = await apiRequest("/all-payments", { token });
           setPayments(Array.isArray(paymentData) ? paymentData : []);
         }
@@ -3994,12 +4041,15 @@ export default function SocietyApp() {
       <AppShell
         title={title}
         subtitle={
+          // Screen-specific where the screen is about one thing; otherwise the
+          // role's own line. "dashboard" is not shared: it means something
+          // different to a resident than to the office.
           PAGE_SUBTITLES[page] ||
           (role === "admin"
-            ? "Collections, residents, reports, and service requests"
+            ? ADMIN_SUBTITLES[page] || "Collections, residents, reports, and service requests"
             : role === "guard"
               ? "Visitors at the gate"
-              : "Maintenance, payments, receipts, and the gate")
+              : OWNER_SUBTITLES[page] || "Your flat, your dues, your gate")
         }
         page={page}
         setPage={setPage}
@@ -4237,6 +4287,79 @@ export default function SocietyApp() {
             setPage={setPage}
             refreshing={refreshing}
           />
+        )}
+
+        {role === "owner" && page === "money" && (
+          <>
+            <SegmentedTabs
+              tabs={[
+                { value: "owing", label: "To pay" },
+                { value: "receipts", label: "Receipts" },
+              ]}
+              value={moneyTab}
+              onChange={setMoneyTab}
+            />
+            {moneyTab === "owing" ? (
+              <OwnerPayments
+                payments={[...(ownerData?.current || []), ...(ownerData?.due || [])]}
+                title="What you owe"
+                emptyTitle="Nothing to pay"
+                payNow={payNow}
+                setPage={setPage}
+                hideBack
+              />
+            ) : (
+              <OwnerHistory
+                paid={ownerData?.paid || []}
+                setPage={setPage}
+                downloadReceipt={downloadReceipt}
+                receiptBusyId={receiptBusyId}
+                hideBack
+              />
+            )}
+          </>
+        )}
+
+        {role === "admin" && page === "money" && (
+          <>
+            <SegmentedTabs
+              tabs={[
+                { value: "overdue", label: "Overdue" },
+                { value: "payments", label: "Payments" },
+                { value: "reports", label: "Reports" },
+              ]}
+              value={adminMoneyTab}
+              onChange={setAdminMoneyTab}
+            />
+            {adminMoneyTab === "overdue" && (
+              <PendingScreen members={adminMembers} recordCashPayment={recordCashPayment} deleteDue={deleteDue} />
+            )}
+            {adminMoneyTab === "payments" && (
+              <AdminHistory
+                payments={payments}
+                filters={historyFilters}
+                setFilters={setHistoryFilters}
+                exportHistory={exportHistory}
+              />
+            )}
+            {adminMoneyTab === "reports" && (
+              <ExportScreen
+                excelFlat={excelFlat}
+                setExcelFlat={setExcelFlat}
+                dates={exportDates}
+                setDates={setExportDates}
+                downloadExcel={downloadExcel}
+                downloadPendingPdf={downloadPendingPdf}
+                pendingPdfBusy={pendingPdfBusy}
+                sweep={sweep}
+                sweepBusy={sweepBusy}
+                checkMissedPayments={checkMissedPayments}
+                applyMissedPayments={applyMissedPayments}
+                creditOnePayment={creditOnePayment}
+                members={Array.isArray(data) ? data : []}
+              />
+            )}
+          </>
         )}
 
         {role === "owner" && page === "payment" && (
