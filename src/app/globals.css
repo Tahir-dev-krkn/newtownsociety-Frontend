@@ -4869,3 +4869,198 @@ input, select, textarea {
   background: rgba(240, 173, 78, 0.12);
   color: #f2cd97;
 }
+
+/* ==========================================================================
+   THE SIGN-IN STAGE
+   Two cards, the way the reference composes them: the glass form, and beside
+   it a split panel with the date and a sun bleeding across the seam.
+   ========================================================================== */
+
+.auth-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 430px) minmax(0, 330px);
+  align-items: center;
+  gap: 26px;
+}
+
+/* On a phone the two cards stack, form first — a card of decoration must never
+   push the password field below the fold, and measured on a 375px screen it
+   does not: the password sits at 240px, the panel begins below 450px. */
+@media (max-width: 860px) {
+  .auth-stage { grid-template-columns: minmax(0, 430px); }
+}
+
+/* --- Icons in the fields get a badge ------------------------------------ */
+
+.glass-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(243, 239, 233, 0.72);
+}
+
+.glass-field { padding-left: 8px; }
+
+/* --- The submit, as two shapes joined ------------------------------------ */
+
+.glass-go {
+  position: relative;
+  width: 62px;
+  height: 56px;
+  border-radius: 999px;
+}
+
+/* The bump on its left, same colour, overlapping — the two read as one blob
+   the way the reference's does. */
+.glass-go::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.glass-go:hover::before { background: inherit; }
+
+/* --- The date card -------------------------------------------------------- */
+
+.date-card {
+  display: grid;
+  grid-template-columns: 1fr 0.92fr;
+  min-height: 430px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+}
+
+.date-left {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 18px;
+  margin: 10px 0 10px 10px;
+  border-radius: 20px;
+  background: #f4f1ec;
+  color: #15130f;
+}
+
+/* The soft sun behind the date, bleeding through the panel. */
+.date-glow {
+  position: absolute;
+  left: -14%;
+  top: 26%;
+  width: 150%;
+  height: 56%;
+  background: radial-gradient(
+    closest-side,
+    rgba(240, 140, 40, 0.92),
+    rgba(240, 150, 60, 0.42) 54%,
+    transparent 78%
+  );
+  filter: blur(26px);
+  pointer-events: none;
+}
+
+.date-weekday,
+.date-day,
+.date-where,
+.date-mark { position: relative; z-index: 1; }
+
+.date-weekday {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #15130f;
+}
+
+.date-day {
+  margin: 2px 0 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #b4aea6;
+}
+
+.date-day span { font-size: 0.62em; }
+
+.date-where {
+  margin-top: auto;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #2c2822;
+}
+
+.date-where p { margin: 0; }
+
+.date-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 20px;
+  color: #15130f;
+}
+
+.date-mark span {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: #6b655d;
+}
+
+.date-right {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 18px;
+  background: #ffffff;
+}
+
+.date-kicker {
+  margin: 0;
+  text-align: right;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: #15130f;
+}
+
+/* The solid disc, cut by the card's left edge so it reads as continuing
+   under the panel. */
+.date-sun {
+  position: absolute;
+  left: -46%;
+  top: 30%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #f0923a, #ea7a1e);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .date-card { transition: transform var(--t) var(--ease); }
+  .date-card:hover { transform: translateY(-3px); }
+}
+
+/* As a centred grid item the stage was shrinking to its content, so the
+   columns never reached the widths they were given and the pair sat left. */
+.auth-stage { width: min(790px, 100%); }
+
+@media (max-width: 860px) {
+  .auth-stage { width: min(430px, 100%); }
+}
+
+/* .auth-screen kept the two columns from when a marketing panel sat beside the
+   form, so the stage was being centred inside the left half of the page. */
+.auth-screen {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}

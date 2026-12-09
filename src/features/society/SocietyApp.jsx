@@ -595,6 +595,67 @@ function GlassField({ icon: Glyph, type = "text", value, onChange, placeholder, 
   );
 }
 
+/**
+ * The companion card: the split panel from the reference, with a date set in
+ * two weights and a soft orange sun bleeding across the seam.
+ *
+ * It carries nothing personal, because nobody has signed in yet — today's date
+ * and who operates the place, which is all a door plate says.
+ */
+function DateCard() {
+  const now = new Date();
+  const weekday = now.toLocaleDateString("en-GB", { weekday: "short" });
+  const day = now.getDate();
+  const ordinal =
+    day % 10 === 1 && day !== 11
+      ? "st"
+      : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+          ? "rd"
+          : "th";
+
+  return (
+    <aside className="date-card" aria-label="Today">
+      <div className="date-left">
+        <span className="date-glow" aria-hidden="true" />
+        <p className="date-weekday">{weekday}</p>
+        <p className="date-day">
+          {day}
+          <span>{ordinal}</span>
+        </p>
+
+        <div className="date-where">
+          <p>{now.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
+          <p>New Town Society</p>
+          <p>Rampurhat</p>
+        </div>
+
+        <div className="date-mark">
+          <svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
+            <path
+              fill="currentColor"
+              fillRule="evenodd"
+              d="M18 50 V28 a14 14 0 0 1 28 0 V50 Z M25 50 V36 a7 7 0 0 1 14 0 V50 Z"
+            />
+            <circle cx="35.4" cy="42.5" r="2.1" fill="currentColor" />
+          </svg>
+          <span>NTS</span>
+        </div>
+      </div>
+
+      <div className="date-right">
+        <p className="date-kicker">
+          Maintenance
+          <br />
+          and the gate
+        </p>
+        <span className="date-sun" aria-hidden="true" />
+      </div>
+    </aside>
+  );
+}
+
 function AuthScreen({
   authMode,
   setAuthMode,
@@ -626,7 +687,8 @@ function AuthScreen({
 
   return (
     <main className="auth-screen">
-      <section className="auth-card">
+      <div className="auth-stage">
+        <section className="auth-card">
         <header className="glass-top">
           <span className="glass-brand">New Town Society</span>
           <button className="glass-back" onClick={() => setPage("landing")} type="button">
@@ -809,7 +871,10 @@ function AuthScreen({
           <a href="/refund-policy">Refunds</a>
           <a href="/contact">Contact</a>
         </div>
-      </section>
+        </section>
+
+        <DateCard />
+      </div>
     </main>
   );
 }
