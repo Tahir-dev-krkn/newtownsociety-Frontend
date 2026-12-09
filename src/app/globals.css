@@ -4220,3 +4220,149 @@ input, select, textarea {
 .screen-sheet .notice-body span { color: var(--sheet-muted); }
 
 .screen-sheet .wallet-empty { color: var(--sheet-muted); }
+
+/* ==========================================================================
+   THE PILL NAV
+   Three buttons on a translucent pill: a menu, home in a filled circle, and
+   the account. Everything else lives behind the menu.
+   ========================================================================== */
+
+.pill-nav {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 999px;
+  /* Translucent, so the sheet behind shows through it. The blur is kept small
+     and the element is tiny, which is what keeps it cheap on a budget phone. */
+  background: rgba(24, 22, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .pill { background: rgba(20, 18, 16, 0.94); }
+}
+
+.pill-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.pill-button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.pill-button:active { transform: scale(0.92); }
+.pill-button.is-lit { color: var(--teal); }
+
+/* Home is the one filled shape, the way the reference marks the active item. */
+.pill-home {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  transition: background var(--t) var(--ease), color var(--t) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.pill-home:active { transform: scale(0.94); }
+
+.pill-home.is-active {
+  background: #ffffff;
+  color: #15130f;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* What the menu opens: the rest of the app, stacked above the pill. */
+.pill-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  animation: pill-rise var(--t) var(--ease);
+}
+
+@keyframes pill-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-menu { animation: none; }
+}
+
+.pill-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 190px;
+  padding: 11px 20px 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(24, 22, 20, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f3efe9;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.pill-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+}
+
+.pill-menu-item.is-active { color: var(--teal); }
+.pill-menu-item.is-active .pill-menu-icon { background: var(--teal); color: #1a1208; }
+
+.pill-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(8, 6, 5, 0.42);
+}
+
+/* The sidebar carries navigation on a wide screen, so the pill is a phone
+   thing only. */
+@media (min-width: 961px) {
+  .pill-nav, .pill-scrim { display: none; }
+}
+
+@media (max-width: 960px) {
+  .app-main,
+  .screen-sheet,
+  .wallet-sheet { padding-bottom: 110px; }
+}

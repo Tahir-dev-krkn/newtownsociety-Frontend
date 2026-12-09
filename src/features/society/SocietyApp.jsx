@@ -26,6 +26,7 @@ import {
   Edit3,
   FileSpreadsheet,
   Gauge,
+  Grid2x2,
   History,
   Home,
   LogIn,
@@ -233,6 +234,109 @@ function Brand() {
   );
 }
 
+/**
+ * The bottom navigation: three buttons on a translucent pill.
+ *
+ * Home sits in the middle in a filled circle, the account to its right, and a
+ * menu to its left that opens everything else above it. Five labelled items in
+ * a full-width bar was a website's footer; this is what the phone apps Tahir
+ * was looking at actually do.
+ *
+ * The menu closes on Escape, on a tap outside, and on choosing something — a
+ * menu that stays open after you have used it is a menu you have to dismiss.
+ */
+function PillNav({ navItems, page, setPage }) {
+  const [open, setOpen] = useState(false);
+
+  const home = navItems[0];
+  const last = navItems[navItems.length - 1];
+  const account = last && last.name !== home.name && ["profile", "account"].includes(last.name) ? last : null;
+  const middle = navItems.filter((item) => item !== home && item !== account);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  /* A screen change means the menu has done its job. */
+  useEffect(() => {
+    setOpen(false);
+  }, [page]);
+
+  const go = (name) => {
+    setOpen(false);
+    setPage(name);
+  };
+
+  const menuHolds = middle.some((item) => item.name === page);
+
+  return (
+    <>
+      {open && <div className="pill-scrim" onClick={() => setOpen(false)} role="presentation" />}
+
+      <nav className="pill-nav" aria-label="Primary">
+        {open && (
+          <div className="pill-menu" role="menu">
+            {middle.map((item) => (
+              <button
+                className={`pill-menu-item${page === item.name ? " is-active" : ""}`}
+                key={item.name}
+                onClick={() => go(item.name)}
+                role="menuitem"
+                type="button"
+              >
+                <span className="pill-menu-icon">
+                  <Icon name={item.icon} size={17} />
+                </span>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="pill">
+          {middle.length > 0 && (
+            <button
+              className={`pill-button${open || menuHolds ? " is-lit" : ""}`}
+              onClick={() => setOpen((v) => !v)}
+              type="button"
+              aria-label="More"
+              aria-expanded={open}
+              aria-haspopup="menu"
+            >
+              {open ? <X aria-hidden="true" size={20} strokeWidth={2.4} /> : <Grid2x2 aria-hidden="true" size={20} strokeWidth={2.4} />}
+            </button>
+          )}
+
+          <button
+            className={`pill-home${page === home.name ? " is-active" : ""}`}
+            onClick={() => go(home.name)}
+            type="button"
+            aria-label={home.label}
+          >
+            <Icon name={home.icon} size={21} />
+          </button>
+
+          {account && (
+            <button
+              className={`pill-button${page === account.name ? " is-lit" : ""}`}
+              onClick={() => go(account.name)}
+              type="button"
+              aria-label={account.label}
+            >
+              <Icon name={account.icon} size={20} />
+            </button>
+          )}
+        </div>
+      </nav>
+    </>
+  );
+}
+
 function AppShell({
   title,
   page,
@@ -289,21 +393,7 @@ function AppShell({
         {children}
       </section>
 
-      <nav className="bottom-nav" aria-label="Mobile primary">
-        {navItems.map((item) => (
-          <button
-            className={`bottom-nav-button ${page === item.name ? "active" : ""}`}
-            key={item.name}
-            onClick={() => setPage(item.name)}
-            type="button"
-          >
-            <span>
-              <Icon name={item.icon} size={19} />
-            </span>
-            <small>{item.label}</small>
-          </button>
-        ))}
-      </nav>
+      <PillNav navItems={navItems} page={page} setPage={setPage} />
     </main>
   );
 }
