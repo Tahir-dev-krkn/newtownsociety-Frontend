@@ -4656,3 +4656,20 @@ input, select, textarea {
 .screen-sheet .notice-pin-toggle,
 .screen-sheet .toolbar,
 .screen-sheet .field span { color: var(--sheet-ink); }
+
+/* The way in has to look like the place it leads to. The hero kept the espresso
+   gradient from before the app went near-black, so a resident met a brown screen
+   and then dropped into a black one the moment they signed in. */
+.landing-hero {
+  background:
+    radial-gradient(900px 520px at 78% -10%, rgba(240, 173, 78, 0.16), transparent 62%),
+    #0c0b0a;
+}
+
+.landing-copy h1 { color: var(--ink); }
+.landing-copy p { color: rgba(243, 239, 233, 0.66); }
+.landing-operator { color: rgba(243, 239, 233, 0.4); }
+.landing-footer nav { border-top-color: var(--line); }
+.landing-footer a { color: var(--muted); }
+.landing-footer a:hover { color: var(--teal); }
+.landing-footer p { color: var(--muted); }
