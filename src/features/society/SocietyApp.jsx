@@ -1831,6 +1831,87 @@ function NoticesScreen({ notices, postNotice, togglePin, removeNotice, busy, rel
   );
 }
 
+/* ============================================================== CALENDAR */
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Local YYYY-MM-DD. toISOString would shift a date across midnight in IST. */
+function isoDay(date) {
+  const m = `${date.getMonth() + 1}`.padStart(2, "0");
+  const d = `${date.getDate()}`.padStart(2, "0");
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+/**
+ * A month of days, in the shape Tahir picked: arrows either side of the month,
+ * a weekday row, and the chosen day as a filled square.
+ *
+ * Days after today are struck through and refused — a register for tomorrow
+ * cannot have anything in it, and the old date input happily offered one.
+ */
+function Calendar({ value, onChange, maxDate = new Date() }) {
+  const selected = value ? new Date(`${value}T00:00:00`) : new Date();
+  const [cursor, setCursor] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1));
+
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstWeekday = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const maxIso = isoDay(maxDate);
+  const todayIso = isoDay(new Date());
+
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d += 1) cells.push(d);
+
+  const shift = (by) => setCursor(new Date(year, month + by, 1));
+
+  return (
+    <div className="calendar">
+      <header className="calendar-head">
+        <button className="calendar-arrow" onClick={() => shift(-1)} type="button" aria-label="Previous month">
+          <ArrowLeft aria-hidden="true" size={17} strokeWidth={2.4} />
+        </button>
+        <strong>
+          {cursor.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+        </strong>
+        <button className="calendar-arrow" onClick={() => shift(1)} type="button" aria-label="Next month">
+          <ArrowLeft aria-hidden="true" size={17} strokeWidth={2.4} />
+        </button>
+      </header>
+
+      <div className="calendar-weekdays" aria-hidden="true">
+        {WEEKDAYS.map((w) => (
+          <span key={w}>{w}</span>
+        ))}
+      </div>
+
+      <div className="calendar-grid" role="grid">
+        {cells.map((day, index) => {
+          if (day === null) return <span className="calendar-blank" key={`b${index}`} />;
+
+          const iso = isoDay(new Date(year, month, day));
+          const future = iso > maxIso;
+          const isSelected = iso === value;
+
+          return (
+            <button
+              key={iso}
+              className={`calendar-day${isSelected ? " is-selected" : ""}${future ? " is-out" : ""}${iso === todayIso ? " is-today" : ""}`}
+              onClick={() => !future && onChange(iso)}
+              disabled={future}
+              type="button"
+              aria-pressed={isSelected}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ============================================================== THE GATE */
 
 const VISIT_TONE = {
@@ -2412,9 +2493,7 @@ function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, ref
       }
       sheetTitle="The register"
     >
-      <section className="form-panel">
-        <TextField label="Which day" value={day} onChange={setDay} type="date" />
-      </section>
+      <Calendar value={day || isoDay(new Date())} onChange={setDay} />
 
       <section className="stats-grid">
         <StatCard label="Visitors" value={counts.visitors ?? 0} />
@@ -3524,6 +3603,14 @@ function FirstPasswordScreen({
   );
 }
 
+/**
+ * The office's account, built on the same shape as a resident's: a light panel
+ * with the name at poster size, then a dark panel with the figures and rows.
+ *
+ * Two screens doing the same job in two different shapes is how an app starts
+ * looking like several apps. What is kept apart is what genuinely differs —
+ * the office can change its own password here, which a resident cannot.
+ */
 function AdminAccount({
   profile,
   phone,
@@ -3539,68 +3626,140 @@ function AdminAccount({
   busy,
   setPage,
   logout,
+  memberCount = 0,
+  outstanding = 0,
+  collected = 0,
 }) {
+  const name = profile?.name || "Society office";
+  const initial = name.trim().charAt(0).toUpperCase();
+  const [editing, setEditing] = useState(false);
+  const [changing, setChanging] = useState(false);
+
   return (
-    <>
-      <div className="profile-card">
-        <div className="avatar">{(profile?.name || "A").slice(0, 1).toUpperCase()}</div>
-        <h2>{profile?.name || "Society Admin"}</h2>
-        <p>Management login · {profile?.flatNumber || "--"}</p>
-        <div className="profile-lines">
-          <span>
-            <Phone aria-hidden="true" size={15} strokeWidth={2.3} />
-            {profile?.phone || "Phone not added"}
-          </span>
-          <span>
-            <Mail aria-hidden="true" size={15} strokeWidth={2.3} />
-            {profile?.email || "Email not added"}
-          </span>
+    <div className="profile">
+      <section className="profile-head">
+        <span className="profile-chip" aria-hidden="true">{initial}</span>
+
+        <h2 className="profile-name">{name}</h2>
+        <p className="profile-flat">Management login · {profile?.flatNumber || "--"}</p>
+
+        <div className="profile-pills">
+          <span className="profile-state is-settled">OFFICE</span>
+          <button
+            className="profile-dot"
+            onClick={() => setEditing((v) => !v)}
+            type="button"
+            aria-label="Edit contact details"
+          >
+            <Edit3 aria-hidden="true" size={16} strokeWidth={2.4} />
+          </button>
+          <button
+            className="profile-dot"
+            onClick={() => setChanging((v) => !v)}
+            type="button"
+            aria-label="Change password"
+          >
+            <Lock aria-hidden="true" size={16} strokeWidth={2.4} />
+          </button>
         </div>
-      </div>
 
-      <section className="form-panel">
-        <h2>Contact details</h2>
-        <TextField label="Phone number" value={phone} onChange={setPhone} />
-        <TextField label="Email address" value={email} onChange={setEmail} />
-        <p className="muted">
-          Keep an email here — it is what the password reset link is sent to.
-        </p>
-        <button className="primary-button" disabled={busy} onClick={saveProfile} type="button">
-          <CheckCircle2 aria-hidden="true" size={18} strokeWidth={2.3} />
-          Save changes
-        </button>
+        <span className="profile-monogram" aria-hidden="true">{initial}</span>
       </section>
 
-      <section className="form-panel">
-        <h2>Change password</h2>
-        <TextField
-          label="Current password"
-          type="password"
-          value={currentPassword}
-          onChange={setCurrentPassword}
-        />
-        <TextField
-          label="New password"
-          type="password"
-          value={newPassword}
-          onChange={setNewPassword}
-          placeholder="At least 8 characters"
-        />
-        <button className="primary-button" disabled={busy} onClick={changePassword} type="button">
-          <ShieldCheck aria-hidden="true" size={18} strokeWidth={2.3} />
-          Update password
+      <section className="profile-body">
+        <h3 className="profile-section">The society</h3>
+        <div className="profile-figures">
+          <article className="profile-figure">
+            <strong>{memberCount}</strong>
+            <span>Flats</span>
+          </article>
+          <article className="profile-figure">
+            <strong>{money(collected)}</strong>
+            <span>Collected</span>
+          </article>
+          <article className="profile-figure">
+            <strong>{money(outstanding)}</strong>
+            <span>Owed</span>
+          </article>
+        </div>
+
+        <div className="profile-section-head">
+          <h3 className="profile-section">Details</h3>
+          <button className="text-button inline" onClick={() => setEditing((v) => !v)} type="button">
+            {editing ? "Close" : "Edit"}
+          </button>
+        </div>
+
+        {editing ? (
+          <section className="form-panel profile-form">
+            <TextField label="Phone number" value={phone} onChange={setPhone} />
+            <TextField label="Email address" value={email} onChange={setEmail} />
+            <p className="muted">
+              Keep an email here — it is what the password reset link is sent to.
+            </p>
+            <button className="primary-button" disabled={busy} onClick={saveProfile} type="button">
+              <CheckCircle2 aria-hidden="true" size={18} strokeWidth={2.3} />
+              Save changes
+            </button>
+          </section>
+        ) : (
+          <ul className="profile-rows">
+            <li className="profile-row">
+              <span className="profile-row-icon" aria-hidden="true">
+                <Phone size={16} strokeWidth={2.3} />
+              </span>
+              <span className="profile-row-body">
+                <strong>{profile?.phone || "Not added"}</strong>
+                <small>Phone</small>
+              </span>
+            </li>
+            <li className="profile-row">
+              <span className="profile-row-icon" aria-hidden="true">
+                <Mail size={16} strokeWidth={2.3} />
+              </span>
+              <span className="profile-row-body">
+                <strong>{profile?.email || "Not added"}</strong>
+                <small>Email · where a reset link goes</small>
+              </span>
+            </li>
+          </ul>
+        )}
+
+        <div className="profile-section-head">
+          <h3 className="profile-section">Password</h3>
+          <button className="text-button inline" onClick={() => setChanging((v) => !v)} type="button">
+            {changing ? "Close" : "Change"}
+          </button>
+        </div>
+
+        {changing && (
+          <section className="form-panel profile-form">
+            <TextField
+              label="Current password"
+              type="password"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+            />
+            <TextField
+              label="New password"
+              type="password"
+              value={newPassword}
+              onChange={setNewPassword}
+              placeholder="At least 8 characters"
+            />
+            <button className="primary-button" disabled={busy} onClick={changePassword} type="button">
+              <ShieldCheck aria-hidden="true" size={18} strokeWidth={2.3} />
+              Update password
+            </button>
+          </section>
+        )}
+
+        <button className="profile-signout" onClick={logout} type="button">
+          <LogOut aria-hidden="true" size={17} strokeWidth={2.4} />
+          Sign out
         </button>
       </section>
-
-      <button className="secondary-button full" onClick={() => setPage("dashboard")} type="button">
-        Back to overview
-      </button>
-
-      <button className="danger-button full" onClick={logout} type="button">
-        <LogOut aria-hidden="true" size={18} strokeWidth={2.3} />
-        Logout
-      </button>
-    </>
+    </div>
   );
 }
 
@@ -5069,7 +5228,7 @@ export default function SocietyApp() {
         page={page}
         setPage={setPage}
         navItems={navItems}
-        bare={role === "owner" && (page === "dashboard" || page === "profile")}
+        bare={(role === "owner" && (page === "dashboard" || page === "profile")) || (role === "admin" && page === "account")}
         onLogout={logout}
         headerActions={
           role === "admin" ? (
@@ -5288,6 +5447,9 @@ export default function SocietyApp() {
             busy={busy}
             setPage={setPage}
             logout={logout}
+            memberCount={adminMembers.filter((m) => m.role === "owner").length}
+            collected={adminCollected}
+            outstanding={adminOutstanding}
           />
         )}
 

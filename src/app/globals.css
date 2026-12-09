@@ -5088,3 +5088,128 @@ input, select, textarea {
 .landing-terms a:hover { color: var(--teal); }
 
 .landing-operator { margin-top: 26px; }
+
+/* A form opened inside the account's dark panel. */
+.profile-form {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  max-width: none;
+}
+
+.profile-form .field span { color: #9aa48c; }
+
+.profile-form input {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.profile-form .muted { color: #9aa48c; }
+
+/* ==========================================================================
+   THE CALENDAR
+   Arrows either side of the month, a weekday row, the chosen day as a filled
+   square. Replaces a native date input, which on Android opens a full-screen
+   picker over the register you are trying to read.
+   ========================================================================== */
+
+.calendar {
+  padding: 16px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 20px;
+  background: #faf8f5;
+  margin-bottom: 18px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.calendar-head strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sheet-ink);
+}
+
+.calendar-arrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f0ece6;
+  color: #5f574e;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease);
+}
+
+.calendar-arrow:hover { background: #e7e1d8; }
+
+/* The second arrow is the first one turned round. */
+.calendar-arrow:last-of-type { transform: rotate(180deg); }
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 6px;
+}
+
+.calendar-weekdays span {
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--sheet-muted);
+}
+
+.calendar-blank { aspect-ratio: 1; }
+
+.calendar-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--sheet-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.calendar-day:hover:not(:disabled) { background: #f0ece6; }
+
+/* Today is marked, but quietly — it is not the same thing as chosen. */
+.calendar-day.is-today { font-weight: 800; color: #b4591f; }
+
+.calendar-day.is-selected {
+  background: var(--sheet-ink);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.calendar-day.is-out {
+  color: #c4bdb4;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+@media (max-width: 400px) {
+  .calendar { padding: 12px; }
+  .calendar-day { min-height: 34px; font-size: 0.86rem; }
+}
