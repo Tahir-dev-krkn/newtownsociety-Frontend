@@ -29,6 +29,7 @@ import {
   Grid2x2,
   History,
   Home,
+  Lock,
   LogIn,
   LogOut,
   Mail,
@@ -570,6 +571,30 @@ function OpeningScreen({ onStart }) {
   );
 }
 
+/**
+ * A field as a pill with its icon inside it, the way the reference builds a
+ * login. The label is the placeholder — a form of four fields does not need
+ * four headings above four boxes repeating them.
+ */
+function GlassField({ icon: Glyph, type = "text", value, onChange, placeholder, trailing, autoComplete }) {
+  return (
+    <label className="glass-field">
+      <span className="glass-icon" aria-hidden="true">
+        <Glyph size={17} strokeWidth={2.2} />
+      </span>
+      <input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoComplete={autoComplete}
+      />
+      {trailing}
+    </label>
+  );
+}
+
 function AuthScreen({
   authMode,
   setAuthMode,
@@ -601,69 +626,60 @@ function AuthScreen({
 
   return (
     <main className="auth-screen">
-      <section className="auth-panel">
-        <Brand />
-        <div className="auth-copy">
-          <p className="eyebrow">Resident services portal</p>
-          <h1>Maintenance payments, records, and support in one secure place.</h1>
-          <p>
-            Built for residents and society teams to manage dues, requests, and
-            records with confidence.
-          </p>
-        </div>
-        <div className="auth-visual" aria-hidden="true">
-          <div className="visual-stat">
-            <span>Collection</span>
-            <strong>Tracked</strong>
-          </div>
-          <div className="visual-stat">
-            <span>Receipts</span>
-            <strong>Ready</strong>
-          </div>
-          <div className="visual-stat">
-            <span>Reports</span>
-            <strong>Export</strong>
-          </div>
-        </div>
-      </section>
-
       <section className="auth-card">
-        <button
-          className="text-button inline"
-          onClick={() => setPage("landing")}
-          type="button"
-        >
-          <ArrowLeft aria-hidden="true" size={16} strokeWidth={2.3} />
-          Welcome
-        </button>
+        <header className="glass-top">
+          <span className="glass-brand">New Town Society</span>
+          <button className="glass-back" onClick={() => setPage("landing")} type="button">
+            Back
+          </button>
+        </header>
 
         <h2>{authTitle}</h2>
 
         {authMode === "login" && (
           <>
-            <TextField label="Flat number" value={flat} onChange={setFlat} />
-            <TextField
-              label="Password"
+            <GlassField
+              icon={Home}
+              value={flat}
+              onChange={setFlat}
+              placeholder="Flat number"
+              autoComplete="username"
+            />
+            <GlassField
+              icon={Lock}
               type="password"
               value={password}
               onChange={setPassword}
+              placeholder="Password"
+              autoComplete="current-password"
+              trailing={
+                <button
+                  className="glass-inline"
+                  onClick={() => setAuthMode("forgot")}
+                  type="button"
+                >
+                  I forgot
+                </button>
+              }
             />
-            <button
-              className="primary-button"
-              disabled={busy}
-              onClick={login}
-              type="button"
-            >
-              <ShieldCheck aria-hidden="true" size={18} strokeWidth={2.3} />
-              Sign in
-            </button>
-            <button
-              className="text-button"
-              onClick={() => setAuthMode("forgot")}
-              type="button"
-            >
-              Reset password
-            </button>
+
+            <div className="glass-foot">
+              <p className="glass-legal">
+                Your flat number is your username. If you have never set a password, it is
+                your flat number too — you will be asked to change it.
+              </p>
+              <button
+                className="glass-go"
+                disabled={busy}
+                onClick={login}
+                type="button"
+                aria-label="Sign in"
+              >
+                <ArrowLeft aria-hidden="true" size={20} strokeWidth={2.6} />
+              </button>
+            </div>
+
+            <p className="glass-note">Operated by MT Developers</p>
           </>
         )}
 
