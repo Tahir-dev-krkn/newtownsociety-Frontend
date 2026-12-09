@@ -3745,3 +3745,478 @@ textarea::placeholder { color: #7d6b57; }
 
 .screen-header .header-actions { flex-wrap: nowrap; }
 .screen-header .header-actions > * { flex: 0 0 auto; }
+
+/* ==========================================================================
+   MATCHING THE REFERENCE
+   Closer to the wallet Tahir picked: a near-black canvas rather than a brown
+   one, and a white sheet rather than a cream one. The espresso was taken from
+   the logo, but at full-screen size it read as a colour rather than as depth.
+   Black lets the amber be the only colour on screen, which is what makes the
+   reference look expensive.
+   ========================================================================== */
+
+:root {
+  --background: #0c0b0a;
+  --panel: #171513;
+  --panel-strong: #1f1c19;
+  --line: #262220;
+  --muted: #8c8279;
+  --foreground: #f3efe9;
+  --ink: #ffffff;
+
+  --sheet: #ffffff;
+  --sheet-line: #ebe7e1;
+  --sheet-ink: #15130f;
+  --sheet-muted: #857c72;
+}
+
+body {
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(240, 173, 78, 0.12), transparent 60%),
+    #0c0b0a;
+}
+
+.auth-card,
+.form-panel,
+.panel,
+.profile-card,
+.member-card,
+.bill-card,
+.payment-row,
+.empty-state,
+.landing-card,
+.visit-card,
+.notice-card,
+.stat-card,
+.feed-card,
+.group-rows,
+.summary-cell,
+.gate-toggle {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.field input,
+.field select,
+.field textarea,
+input, select, textarea {
+  background: #121110;
+  border-color: #2b2724;
+}
+
+.due-item,
+.payment-row.compact,
+.calculation-card,
+.complaint-message,
+.charge-mode-toggle,
+.notice-card.standalone,
+.segmented {
+  background: #131211;
+  border-color: var(--line);
+}
+
+.secondary-button,
+.ghost-button,
+.bar-button,
+.wallet-pill {
+  background: #1c1a18;
+  border-color: #2e2a26;
+}
+
+.app-nav { background: #090807; border-right-color: var(--line); }
+
+@media (max-width: 960px) {
+  .bottom-nav {
+    background: rgba(14, 13, 12, 0.98);
+    border-color: #2a2622;
+  }
+}
+
+/* --- The sheet goes white ------------------------------------------------ */
+
+.wallet-sheet,
+.sheet {
+  background: var(--sheet);
+  color: var(--sheet-ink);
+}
+
+.wallet-sheet-head h2,
+.sheet-head h2,
+.wallet-row-body strong,
+.sheet-visitor strong { color: var(--sheet-ink); }
+
+.wallet-row-body small,
+.sheet-visitor p,
+.sheet-visitor span,
+.wallet-empty { color: var(--sheet-muted); }
+
+.wallet-row { border-bottom-color: var(--sheet-line); }
+.wallet-icon { background: #f2efea; color: #5f574e; }
+.sheet-grip { background: #e2ddd5; }
+.sheet-close { background: #f2efea; color: #5f574e; }
+.keypad-key { background: #f4f1ec; color: var(--sheet-ink); }
+.keypad-key:active { background: #e9e4dc; }
+.pay-amount strong { color: var(--sheet-ink); }
+.pay-currency, .pay-available { color: var(--sheet-muted); }
+.sheet .ghost-button { background: #f8ecea; border-color: #f0dbd7; color: #a3302f; }
+.wallet-answer { background: var(--sheet-ink); color: #fff; }
+.wallet-sheet .text-button { color: #b4591f; }
+
+/* The gate card on the canvas keeps the amber, now the only colour up there. */
+.wallet-gate { background: #1d1a16; border-color: rgba(240, 173, 78, 0.26); }
+.face { border-color: #1d1a16; }
+
+/* ==========================================================================
+   ONE SHAPE FOR EVERY SCREEN
+   Dark head, white sheet. Each screen used to arrange its own cards and
+   headings, which is exactly why the app read as a set of separate pages.
+   ========================================================================== */
+
+.screen {
+  margin: -18px -20px 0;
+  min-height: calc(100vh - 18px);
+  display: flex;
+  flex-direction: column;
+}
+
+.screen-canvas { padding: 10px 22px 26px; }
+
+.screen-eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.screen-value {
+  margin: 4px 0 0;
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.screen-caption {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.screen-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+.screen-sheet {
+  flex: 1 1 auto;
+  padding: 16px 20px 28px;
+  border-radius: 26px 26px 0 0;
+  background: var(--sheet);
+  color: var(--sheet-ink);
+}
+
+.screen-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.screen-sheet-head h2 { margin: 0; font-size: 1rem; color: var(--sheet-ink); }
+.screen-sheet .text-button { color: #b4591f; }
+
+/* Anything from the old styling that lands inside a sheet has to read on
+   white, not on the dark canvas it was written for. */
+.screen-sheet .form-panel,
+.screen-sheet .panel,
+.screen-sheet .empty-state {
+  background: #faf8f5;
+  border-color: var(--sheet-line);
+  color: var(--sheet-ink);
+}
+
+.screen-sheet .empty-state strong,
+.screen-sheet h2,
+.screen-sheet strong { color: var(--sheet-ink); }
+
+.screen-sheet .empty-state p,
+.screen-sheet .muted,
+.screen-sheet small { color: var(--sheet-muted); }
+
+.screen-sheet input,
+.screen-sheet select,
+.screen-sheet textarea {
+  background: #fff;
+  border-color: #e4dfd8;
+  color: var(--sheet-ink);
+}
+
+.screen-sheet input::placeholder,
+.screen-sheet textarea::placeholder { color: #a79d93; }
+
+.screen-sheet .field span { color: var(--sheet-muted); }
+.screen-sheet .secondary-button,
+.screen-sheet .ghost-button { background: #f2efea; border-color: #e4dfd8; color: var(--sheet-ink); }
+.screen-sheet .ghost-button.danger { color: #a3302f; }
+.screen-sheet .segmented { background: #f2efea; border-color: #e4dfd8; }
+.screen-sheet .segmented-option { color: var(--sheet-muted); }
+.screen-sheet .segmented-option.is-active { background: var(--sheet-ink); color: #fff; }
+.screen-sheet .section-kicker { color: var(--sheet-muted); }
+
+@media (max-width: 960px) {
+  .screen-sheet { padding-bottom: 104px; }
+}
+
+@media (min-width: 961px) {
+  .screen { margin: 0; min-height: auto; }
+  .screen-canvas { padding: 0 0 22px; }
+  .screen-sheet { border-radius: 24px; }
+}
+
+/* ==========================================================================
+   THE GRAPHICS
+   What makes the reference look designed rather than merely dark: an object
+   running off the edge of the screen, a light source behind it, a status dot
+   on every avatar, and an active nav item that is a filled shape rather than
+   a colour change.
+   ========================================================================== */
+
+.wallet { position: relative; overflow: hidden; }
+
+/* A card cropped by the screen edge. It continues past the viewport, which is
+   what gives the canvas depth without adding anything to read. */
+.flat-card {
+  position: absolute;
+  top: 54px;
+  right: -58px;
+  width: 150px;
+  height: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 0 14px 14px;
+  border-radius: 20px;
+  background: #1c1a17;
+  box-shadow: -18px 22px 44px rgba(0, 0, 0, 0.55);
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.flat-card-band { flex: 1 1 0; border-radius: 8px 0 0 8px; }
+.flat-card-band:nth-child(1) { background: #f0ad4e; }
+.flat-card-band:nth-child(2) { background: #4ed19a; }
+.flat-card-band:nth-child(3) { background: #5aa9e6; }
+
+/* The light behind it. */
+.wallet::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  right: -90px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 173, 78, 0.2), transparent 68%);
+  pointer-events: none;
+}
+
+.wallet-top,
+.wallet-label,
+.wallet-balance,
+.wallet-actions,
+.wallet-gate,
+.wallet-sheet { position: relative; z-index: 1; }
+
+/* The balance has to clear the card, or the two collide on a narrow phone. */
+.wallet-label,
+.wallet-balance { max-width: calc(100% - 92px); }
+
+/* A dot on the avatar, the way the reference marks each transaction. */
+.wallet-icon { position: relative; }
+
+.wallet-status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--sheet);
+  border-radius: 50%;
+}
+
+.tone-urgent .wallet-status { background: #f0ad4e; }
+.tone-due .wallet-status { background: #e0565b; }
+.tone-paid .wallet-status { background: #2f9e63; }
+
+/* The active nav item as a filled shape, not a tinted rectangle. */
+@media (max-width: 960px) {
+  .bottom-nav-button.active {
+    background: var(--teal);
+    color: #1a1208;
+  }
+  .bottom-nav-button.active small { color: #1a1208; }
+}
+
+/* The card should be a sliver continuing past the screen, not an object
+   sitting on it. Pushed further out, narrowed, and the bands brought down so
+   they read as an edge rather than as a flag. */
+.flat-card {
+  top: 72px;
+  right: -104px;
+  width: 168px;
+  height: 172px;
+  gap: 6px;
+  padding: 13px 0 13px 13px;
+  transform: rotate(-9deg);
+  box-shadow: -22px 26px 50px rgba(0, 0, 0, 0.6);
+}
+
+.flat-card-band:nth-child(1) { background: #d9973f; }
+.flat-card-band:nth-child(2) { background: #3fa877; }
+.flat-card-band:nth-child(3) { background: #4a86b8; }
+
+.wallet-label,
+.wallet-balance { max-width: calc(100% - 70px); }
+
+/* ==========================================================================
+   THE NAV, AS A PILL
+   The reference floats a compact pill with icon-only items and a filled circle
+   on the active one. Mine was a full-width bar with five labels under five
+   icons, which is a web site's footer nav wearing rounded corners.
+   Icon-only, except the active item, which keeps its label so somebody who
+   does not read icons still knows where they are.
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .bottom-nav {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: calc(100vw - 24px);
+    gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(20, 18, 16, 0.96);
+    border: 1px solid #2d2825;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(16px);
+  }
+
+  .bottom-nav-button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 999px;
+    color: #9a9089;
+    overflow: hidden;
+    transition:
+      width var(--t) var(--ease),
+      background var(--t-fast) var(--ease),
+      color var(--t-fast) var(--ease);
+  }
+
+  /* Inactive items are their icon and nothing else. */
+  .bottom-nav-button small {
+    max-width: 0;
+    opacity: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: max-width var(--t) var(--ease), opacity var(--t-fast) var(--ease),
+      margin var(--t) var(--ease);
+  }
+
+  .bottom-nav-button.active {
+    width: auto;
+    padding: 0 16px 0 13px;
+    background: var(--teal);
+    color: #1a1208;
+  }
+
+  .bottom-nav-button.active small {
+    max-width: 90px;
+    margin-left: 7px;
+    opacity: 1;
+    color: #1a1208;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bottom-nav-button,
+    .bottom-nav-button small { transition: none; }
+  }
+
+  /* The pill floats clear of the sheet's last row. */
+  .app-main,
+  .screen-sheet,
+  .wallet-sheet { padding-bottom: 96px; }
+}
+
+/* An earlier rule pins these at 68x58 with min-width/min-height, which a plain
+   width cannot override — that is why the pill was still spanning the screen. */
+@media (max-width: 960px) {
+  .bottom-nav-button {
+    min-width: 46px;
+    min-height: 46px;
+    flex: 0 0 auto;
+  }
+  .bottom-nav-button.active { min-width: 0; }
+}
+
+/* Any card that lands inside a sheet must be a light card. The sheet's text
+   rules turn its words near-black, so a card left dark renders black on black
+   — which is exactly what the noticeboard did. */
+.screen-sheet .notice-card,
+.screen-sheet .visit-card,
+.screen-sheet .bill-card,
+.screen-sheet .member-card,
+.screen-sheet .payment-row,
+.screen-sheet .due-item,
+.screen-sheet .feed-card,
+.screen-sheet .stat-card,
+.screen-sheet .group-rows,
+.screen-sheet .calculation-card,
+.screen-sheet .complaint-message {
+  background: #faf8f5;
+  border-color: var(--sheet-line);
+  color: var(--sheet-ink);
+}
+
+.screen-sheet .notice-icon,
+.screen-sheet .wallet-icon,
+.screen-sheet .feed-icon {
+  background: #f0ece6;
+  color: #6d645a;
+}
+
+.screen-sheet .notice-body span,
+.screen-sheet .visit-meta,
+.screen-sheet .visit-status,
+.screen-sheet .group-row span { color: var(--sheet-muted); }
+
+.screen-sheet .group-row { border-bottom-color: var(--sheet-line); }
+.screen-sheet .group-row:hover { background: #f2efea; }
+.screen-sheet .summary-cell { background: #faf8f5; }
+
+/* Body copy inside a sheet. These carried --foreground, which is cream for the
+   dark canvas and invisible on a light card. */
+.screen-sheet .notice-body p,
+.screen-sheet .visit-head p,
+.screen-sheet .bill-card p,
+.screen-sheet .member-card p,
+.screen-sheet .payment-row span,
+.screen-sheet .feed-body p,
+.screen-sheet p,
+.screen-sheet li,
+.screen-sheet label { color: var(--sheet-ink); }
+
+.screen-sheet .muted,
+.screen-sheet .card-hint,
+.screen-sheet small,
+.screen-sheet .notice-body span { color: var(--sheet-muted); }
+
+.screen-sheet .wallet-empty { color: var(--sheet-muted); }

@@ -123,13 +123,13 @@ const ADMIN_TITLES = {
 const OWNER_TITLES = {
   dashboard: "Home",
   payment: "Current dues",
-  due: "Outstanding dues",
+  due: "Outstanding",
   history: "Receipts",
   money: "Money",
   profile: "Account",
   editProfile: "Edit account",
-  support: "Support request",
-  notices: "Society notices",
+  support: "Support",
+  notices: "Notices",
   visitors: "My gate",
 };
 
@@ -1470,9 +1470,21 @@ function ComplaintsScreen({ complaints, loadComplaints }) {
 }
 
 function AllNoticesScreen({ notices = [], setPage, refreshing }) {
+  const pinned = notices.filter((n) => n.pinned).length;
+
   return (
-    <>
-      <BackButton onClick={() => setPage("dashboard")} />
+    <Screen
+      label="Notices"
+      value={notices.length}
+      caption={
+        notices.length === 0
+          ? "Nothing from the office yet"
+          : pinned
+            ? `${pinned} pinned`
+            : "From the society office"
+      }
+      sheetTitle="From the office"
+    >
       <section className="list-grid">
         {notices.map((notice) => (
           <article className="notice-card standalone" key={notice._id}>
@@ -1493,13 +1505,10 @@ function AllNoticesScreen({ notices = [], setPage, refreshing }) {
           </article>
         ))}
         {notices.length === 0 && !refreshing && (
-          <EmptyState
-            title="No notices right now"
-            text="Announcements from the society office will appear here."
-          />
+          <p className="wallet-empty">Nothing right now.</p>
         )}
       </section>
-    </>
+    </Screen>
   );
 }
 
@@ -1844,63 +1853,120 @@ function VisitorsScreen({ gate, decide, expectVisitor, cancelExpected, busy, tok
   const expected = gate.expected || [];
   const inside = gate.inside || [];
   const earlier = gate.earlier || [];
+  const [expecting, setExpecting] = useState(false);
 
   return (
-    <>
-      {/* Somebody waiting comes before housekeeping. When nobody is waiting that
-          section does not render, so the alerts toggle naturally leads instead. */}
-      {atGate.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">At your gate now</p>
-          {atGate.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} hideStatus>
-              <button className="primary-button slim" onClick={() => decide(visit.id, true)} disabled={busy} type="button">
-                <LogIn aria-hidden="true" size={15} strokeWidth={2.4} /> Let in
+    <Screen
+      label={atGate.length ? "At your gate" : "Your gate"}
+      value={atGate.length || inside.length}
+      caption={
+        atGate.length
+          ? atGate.length === 1
+            ? "One person waiting on you"
+            : `${atGate.length} people waiting on you`
+          : inside.length
+            ? `${inside.length} inside right now`
+            : "Nobody at the gate"
+      }
+      actions={
+        <button className="wallet-pill is-primary" onClick={() => setExpecting((v) => !v)} type="button">
+          <UserPlus aria-hidden="true" size={16} strokeWidth={2.4} />
+          {expecting ? "Close" : "Expect someone"}
+        </button>
+      }
+      sheetTitle="Visitors"
+    >
+      {expecting && (
+        <ExpectVisitorForm
+          expectVisitor={async (payload) => {
+            const ok = await expectVisitor(payload);
+            if (ok) setExpecting(false);
+            return ok;
+          }}
+          busy={busy}
+        />
+      )}
+
+      <ul className="wallet-rows">
+        {atGate.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            tone="urgent"
+            name={visit.visitorName}
+            detail={visitLine(visit)}
+            action={
+              <span className="wallet-decide">
+                <button
+                  className="decide-key is-yes"
+                  onClick={() => decide(visit.id, true)}
+                  disabled={busy}
+                  type="button"
+                  aria-label={`Let ${visit.visitorName} in`}
+                >
+                  <Check aria-hidden="true" size={18} strokeWidth={3} />
+                </button>
+                <button
+                  className="decide-key is-no"
+                  onClick={() => decide(visit.id, false)}
+                  disabled={busy}
+                  type="button"
+                  aria-label={`Turn ${visit.visitorName} away`}
+                >
+                  <X aria-hidden="true" size={18} strokeWidth={3} />
+                </button>
+              </span>
+            }
+          />
+        ))}
+
+        {inside.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            tone="paid"
+            name={visit.visitorName}
+            detail={`Inside · ${visitLine(visit)}`}
+            right={timeAtGate(visit.enteredAt || visit.loggedAt)}
+          />
+        ))}
+
+        {expected.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            name={visit.visitorName}
+            detail="Expected"
+            action={
+              <button
+                className="wallet-answer"
+                onClick={() => cancelExpected(visit.id)}
+                disabled={busy}
+                type="button"
+              >
+                Cancel
               </button>
-              <button className="ghost-button slim danger" onClick={() => decide(visit.id, false)} disabled={busy} type="button">
-                <X aria-hidden="true" size={15} strokeWidth={2.4} /> Turn away
-              </button>
-            </VisitCard>
-          ))}
-        </section>
+            }
+          />
+        ))}
+
+        {earlier.map((visit) => (
+          <Row
+            key={visit.id}
+            icon="gate"
+            name={visit.visitorName}
+            detail={visit.statusLabel}
+            right={timeAtGate(visit.loggedAt)}
+          />
+        ))}
+      </ul>
+
+      {atGate.length + inside.length + expected.length + earlier.length === 0 && !refreshing && (
+        <p className="wallet-empty">No visitors yet.</p>
       )}
 
       <NotificationToggle token={token} notify={notify} />
-
-      {inside.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">Inside</p>
-          {inside.map((visit) => (
-            <VisitCard visit={visit} key={visit.id} />
-          ))}
-        </section>
-      )}
-
-      {expected.length > 0 && (
-        <section className="list-grid">
-          <p className="section-kicker">Expected</p>
-          {expected.map((visit) => (
-            <VisitCard visit={visit} key={visit.id}>
-              <button className="ghost-button slim danger" onClick={() => cancelExpected(visit.id)} disabled={busy} type="button">
-                <Trash2 aria-hidden="true" size={15} strokeWidth={2.4} /> Cancel the pass
-              </button>
-            </VisitCard>
-          ))}
-        </section>
-      )}
-
-      <ExpectVisitorForm expectVisitor={expectVisitor} busy={busy} />
-
-      <section className="list-grid">
-        <p className="section-kicker">Earlier</p>
-        {earlier.map((visit) => (
-          <VisitCard visit={visit} key={visit.id} />
-        ))}
-        {earlier.length === 0 && !refreshing && (
-          <EmptyState title="Nobody yet" text="Visitors logged at the gate for your flat will appear here." />
-        )}
-      </section>
-    </>
+    </Screen>
   );
 }
 
@@ -2464,6 +2530,58 @@ function buildTodayFeed({ atGate, expected, pendingTotal, notices, lastPaid }) {
   return items;
 }
 
+/**
+ * Every screen is built the same way now: a dark head that says where you are
+ * and what the one number is, then a white sheet holding the list.
+ *
+ * Doing it once here is the point — before this, each screen invented its own
+ * arrangement of cards, panels and headings, which is why the app looked like
+ * a set of pages rather than one thing.
+ */
+function Screen({ label, value, caption, actions, children, sheetTitle, sheetAction }) {
+  return (
+    <div className="screen">
+      <header className="screen-canvas">
+        {label && <p className="screen-eyebrow">{label}</p>}
+        {value !== undefined && <p className="screen-value">{value}</p>}
+        {caption && <p className="screen-caption">{caption}</p>}
+        {actions && <div className="screen-pills">{actions}</div>}
+      </header>
+
+      <section className="screen-sheet">
+        {(sheetTitle || sheetAction) && (
+          <div className="screen-sheet-head">
+            <h2>{sheetTitle}</h2>
+            {sheetAction}
+          </div>
+        )}
+        {children}
+      </section>
+    </div>
+  );
+}
+
+/** One line in a sheet: a circle, a name, and the figure or time on the right. */
+function Row({ icon, tone = "plain", name, detail, right, rightTone, action }) {
+  return (
+    <li className="wallet-row">
+      <span className={`wallet-icon tone-${tone}`} aria-hidden="true">
+        <Icon name={icon} size={16} />
+        {tone !== "plain" && <i className="wallet-status" />}
+      </span>
+      <span className="wallet-row-body">
+        <strong>{name}</strong>
+        {detail && <small>{detail}</small>}
+      </span>
+      {action || (
+        right !== undefined && (
+          <span className={`wallet-row-right${rightTone ? ` is-${rightTone}` : ""}`}>{right}</span>
+        )
+      )}
+    </li>
+  );
+}
+
 /* ========================================================== WALLET HOME */
 
 /**
@@ -2633,6 +2751,15 @@ function WalletHome({
 
   return (
     <div className="wallet">
+      {/* The card edge the reference carries off the right of the screen. Here
+          it is the flat's own card — three bands in the society's colours,
+          cropped by the canvas so it reads as an object continuing past it. */}
+      <div className="flat-card" aria-hidden="true">
+        <span className="flat-card-band" />
+        <span className="flat-card-band" />
+        <span className="flat-card-band" />
+      </div>
+
       <header className="wallet-top">
         <span className="wallet-flat">{data?.flatNumber || "--"}</span>
         <button
@@ -2691,6 +2818,7 @@ function WalletHome({
             <li className="wallet-row" key={row.id}>
               <span className={`wallet-icon tone-${row.tone || "plain"}`} aria-hidden="true">
                 <Icon name={ACTIVITY_ICON[row.kind]} size={16} />
+                {row.tone && <i className="wallet-status" />}
               </span>
 
               <span className="wallet-row-body">
@@ -2849,7 +2977,18 @@ function TodayFeed({
   );
 }
 
-function OwnerPayments({ payments, title, emptyTitle, payNow, setPage, hideBack = false }) {
+/**
+ * Bills to pay, as rows.
+ *
+ * Each used to be a card carrying its own kicker, its own big figure, a line
+ * of explanation and an inline amount box — four bills meant four of those
+ * stacked down the screen, each restating what the screen already said.
+ *
+ * A row names the bill and shows what it costs. Tapping it opens the keypad
+ * for that bill, so paying one named month is still a thing you can do; it is
+ * the same sheet the Pay button opens, just aimed at one row.
+ */
+function OwnerPayments({ payments, emptyTitle, onPayOne, setPage, hideBack = false }) {
   const payable = payments.filter((payment) => payment.status !== "paid");
 
   return (
@@ -2859,19 +2998,29 @@ function OwnerPayments({ payments, title, emptyTitle, payNow, setPage, hideBack 
           <BackButton onClick={() => setPage("dashboard")} />
         </div>
       )}
-      <section className="list-grid">
+
+      <ul className="wallet-rows">
         {payable.map((payment) => (
-          <article className="bill-card" key={payment._id}>
-            <p className="card-kicker">
-              {paymentLabel(payment)}
-            </p>
-            <h2>{money(payment.amount)}</h2>
-            <p>{title}</p>
-            <PaymentAmountControl maxAmount={Number(payment.amount || 0)} payNow={payNow} payment={payment} />
-          </article>
+          <Row
+            key={payment._id}
+            icon="payment"
+            tone="due"
+            name={paymentLabel(payment)}
+            detail="Due"
+            action={
+              <button
+                className="wallet-answer"
+                onClick={() => onPayOne(payment)}
+                type="button"
+              >
+                {money(payment.amount)}
+              </button>
+            }
+          />
         ))}
-      </section>
-      {payable.length === 0 && <EmptyState title={emptyTitle} />}
+      </ul>
+
+      {payable.length === 0 && <p className="wallet-empty">{emptyTitle}</p>}
     </>
   );
 }
@@ -3173,6 +3322,8 @@ export default function SocietyApp() {
   // The visitor currently being answered in the sheet, from any screen.
   const [sheetVisit, setSheetVisit] = useState(null);
   const [paySheetOpen, setPaySheetOpen] = useState(false);
+  // Which bill the keypad is aimed at. null means the whole outstanding total.
+  const [payTarget, setPayTarget] = useState(null);
   const [arriveOutcome, setArriveOutcome] = useState(null);
   const [toast, setToast] = useState({ message: "", type: "success" });
   const [runtimeRazorpayKey, setRuntimeRazorpayKey] = useState("");
@@ -4824,7 +4975,23 @@ export default function SocietyApp() {
         )}
 
         {role === "owner" && page === "money" && (
-          <>
+          <Screen
+            label={ownerPendingTotal > 0 ? "Outstanding" : "Nothing owed"}
+            value={money(ownerPendingTotal)}
+            caption={
+              ownerPendingTotal > 0
+                ? "Maintenance, due now"
+                : "Every bill is settled"
+            }
+            actions={
+              ownerPendingTotal > 0 ? (
+                <button className="wallet-pill is-primary" onClick={() => setPaySheetOpen(true)} type="button">
+                  <WalletCards aria-hidden="true" size={16} strokeWidth={2.4} />
+                  Pay
+                </button>
+              ) : null
+            }
+          >
             <SegmentedTabs
               tabs={[
                 { value: "owing", label: "To pay" },
@@ -4836,9 +5003,11 @@ export default function SocietyApp() {
             {moneyTab === "owing" ? (
               <OwnerPayments
                 payments={[...(ownerData?.current || []), ...(ownerData?.due || [])]}
-                title="What you owe"
-                emptyTitle="Nothing to pay"
-                payNow={payNow}
+                emptyTitle="Nothing to pay."
+                onPayOne={(payment) => {
+                  setPayTarget(payment);
+                  setPaySheetOpen(true);
+                }}
                 setPage={setPage}
                 hideBack
               />
@@ -4851,7 +5020,7 @@ export default function SocietyApp() {
                 hideBack
               />
             )}
-          </>
+          </Screen>
         )}
 
         {role === "admin" && page === "money" && (
@@ -4899,9 +5068,11 @@ export default function SocietyApp() {
         {role === "owner" && page === "payment" && (
           <OwnerPayments
             payments={ownerData?.current || []}
-            title="Current maintenance due"
-            emptyTitle="No current dues"
-            payNow={payNow}
+            emptyTitle="No current dues."
+            onPayOne={(payment) => {
+              setPayTarget(payment);
+              setPaySheetOpen(true);
+            }}
             setPage={setPage}
           />
         )}
@@ -4909,9 +5080,11 @@ export default function SocietyApp() {
         {role === "owner" && page === "due" && (
           <OwnerPayments
             payments={ownerData?.due || []}
-            title="Outstanding balance"
-            emptyTitle="No outstanding dues"
-            payNow={payNow}
+            emptyTitle="No outstanding dues."
+            onPayOne={(payment) => {
+              setPayTarget(payment);
+              setPaySheetOpen(true);
+            }}
             setPage={setPage}
           />
         )}
@@ -4964,11 +5137,15 @@ export default function SocietyApp() {
 
       <PaySheet
         open={paySheetOpen}
-        onClose={() => setPaySheetOpen(false)}
-        maxAmount={ownerPendingTotal}
-        payment={ownerPayablePayment}
+        onClose={() => {
+          setPaySheetOpen(false);
+          setPayTarget(null);
+        }}
+        maxAmount={payTarget ? Number(payTarget.amount || 0) : ownerPendingTotal}
+        payment={payTarget || ownerPayablePayment}
         payNow={async (payment, amount) => {
           setPaySheetOpen(false);
+          setPayTarget(null);
           await payNow(payment, amount);
         }}
         busy={busy}
