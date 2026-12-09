@@ -5064,3 +5064,27 @@ input, select, textarea {
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
 }
+
+/* The welcome mark: a canvas the particles gather in. */
+.mark-particles { display: block; }
+
+.landing-copy h1 { font-size: clamp(2.4rem, 9vw, 3.4rem); }
+
+.landing-sub {
+  margin: 10px 0 0;
+  font-size: 0.98rem;
+  color: rgba(243, 239, 233, 0.6);
+}
+
+.landing-terms {
+  max-width: 300px;
+  margin: 16px auto 0;
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: rgba(243, 239, 233, 0.4);
+}
+
+.landing-terms a { color: rgba(243, 239, 233, 0.64); }
+.landing-terms a:hover { color: var(--teal); }
+
+.landing-operator { margin-top: 26px; }
