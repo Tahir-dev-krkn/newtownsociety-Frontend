@@ -1038,8 +1038,10 @@ a {
   margin-top: 10px;
   padding: 14px;
   border-radius: 14px;
-  background: #f8fafc;
-  color: #334155 !important;
+  background: var(--panel-strong);
+  /* Was #334155 !important — slate on slate once the app went dark, and the
+     !important meant no later layer could correct it. */
+  color: var(--foreground);
 }
 
 .empty-state {
@@ -1397,8 +1399,8 @@ h1, h2, h3 {
 
   .secondary-button:hover:not(:disabled),
   .ghost-button:hover:not(:disabled) {
-    background: #e4efec;
-    border-color: rgba(15, 118, 110, 0.32);
+    background: var(--panel-strong);
+    border-color: var(--line);
   }
 
   .danger-button:hover:not(:disabled) {
@@ -1475,8 +1477,9 @@ a:focus-visible {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
+  /* The ring is the focus signal. Repainting the field white left light text
+     on white — you could not read what you were typing, in every form. */
   box-shadow: var(--ring);
-  background: #ffffff;
 }
 
 .field input,
@@ -1905,8 +1908,10 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .secondary-button:hover:not(:disabled),
   .ghost-button:hover:not(:disabled) {
-    background: #fbe6c9;
-    border-color: rgba(194, 82, 31, 0.3);
+    /* Was a pale cream fill under light text. A hover should lift the surface
+       a step, not invert it. */
+    background: #26231f;
+    border-color: #3a352f;
   }
 }
 
