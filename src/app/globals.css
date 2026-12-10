@@ -5268,3 +5268,47 @@ input, select, textarea {
   --ink: var(--sheet-ink);
   --foreground: var(--sheet-ink);
 }
+
+/* A date as a row that opens the calendar under it. */
+.date-field { display: grid; gap: 7px; }
+
+.date-field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sheet-muted);
+}
+
+.date-field-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--sheet-muted);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.date-field-button:hover { border-color: #ddd6cc; }
+.date-field-button.has-value { color: var(--sheet-ink); font-weight: 600; }
+.date-field-button svg { flex: 0 0 auto; color: var(--sheet-muted); }
+
+.date-field .calendar { margin-top: 10px; margin-bottom: 0; background: #ffffff; }
+
+.calendar-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sheet-line);
+}
+
+.calendar-foot .text-button { color: #b4591f; }
