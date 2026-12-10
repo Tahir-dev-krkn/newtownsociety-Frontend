@@ -18,6 +18,7 @@ import {
   Bell,
   BellOff,
   Check,
+  CalendarDays,
   CheckCircle2,
   Clock,
   CreditCard,
@@ -1744,11 +1745,12 @@ function NoticesScreen({ notices, postNotice, togglePin, removeNotice, busy, rel
           onChange={setMessage}
           placeholder="Sunday 8am. Supply will be off until about noon."
         />
-        <TextField
+        <DateField
           label="Hide after (optional)"
           value={expiresAt}
           onChange={setExpiresAt}
-          type="date"
+          minDate={new Date()}
+          placeholder="Keep showing it"
         />
         <label className="notice-pin-toggle">
           <input
@@ -1849,7 +1851,7 @@ function isoDay(date) {
  * Days after today are struck through and refused — a register for tomorrow
  * cannot have anything in it, and the old date input happily offered one.
  */
-function Calendar({ value, onChange, maxDate = new Date() }) {
+function Calendar({ value, onChange, minDate = null, maxDate = null, onClear = null }) {
   const selected = value ? new Date(`${value}T00:00:00`) : new Date();
   const [cursor, setCursor] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1));
 
@@ -1857,7 +1859,10 @@ function Calendar({ value, onChange, maxDate = new Date() }) {
   const month = cursor.getMonth();
   const firstWeekday = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const maxIso = isoDay(maxDate);
+  /* Bounded at either end or neither: a register cannot be read forward, a
+     notice cannot be hidden in the past. */
+  const maxIso = maxDate ? isoDay(maxDate) : null;
+  const minIso = minDate ? isoDay(minDate) : null;
   const todayIso = isoDay(new Date());
 
   const cells = [];
@@ -1891,15 +1896,15 @@ function Calendar({ value, onChange, maxDate = new Date() }) {
           if (day === null) return <span className="calendar-blank" key={`b${index}`} />;
 
           const iso = isoDay(new Date(year, month, day));
-          const future = iso > maxIso;
+          const out = (maxIso && iso > maxIso) || (minIso && iso < minIso);
           const isSelected = iso === value;
 
           return (
             <button
               key={iso}
-              className={`calendar-day${isSelected ? " is-selected" : ""}${future ? " is-out" : ""}${iso === todayIso ? " is-today" : ""}`}
-              onClick={() => !future && onChange(iso)}
-              disabled={future}
+              className={`calendar-day${isSelected ? " is-selected" : ""}${out ? " is-out" : ""}${iso === todayIso ? " is-today" : ""}`}
+              onClick={() => !out && onChange(iso)}
+              disabled={Boolean(out)}
               type="button"
               aria-pressed={isSelected}
             >
@@ -1908,6 +1913,65 @@ function Calendar({ value, onChange, maxDate = new Date() }) {
           );
         })}
       </div>
+
+      {onClear && (
+        <div className="calendar-foot">
+          <button className="text-button inline" onClick={onClear} type="button">
+            Clear
+          </button>
+          <button className="text-button inline" onClick={() => onChange(todayIso)} type="button">
+            Today
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A date as a row that opens a calendar under it, rather than a native input.
+ * The browser's own picker is a blue popup that belongs to Chrome, not to this
+ * app, and on Android it covers the form it is part of.
+ */
+function DateField({ label, value, onChange, minDate, maxDate, placeholder = "Not set" }) {
+  const [open, setOpen] = useState(false);
+
+  const shown = value
+    ? new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : placeholder;
+
+  return (
+    <div className="date-field">
+      <span className="date-field-label">{label}</span>
+      <button
+        className={`date-field-button${value ? " has-value" : ""}`}
+        onClick={() => setOpen((v) => !v)}
+        type="button"
+        aria-expanded={open}
+      >
+        <CalendarDays aria-hidden="true" size={16} strokeWidth={2.3} />
+        {shown}
+      </button>
+
+      {open && (
+        <Calendar
+          value={value}
+          minDate={minDate}
+          maxDate={maxDate}
+          onChange={(iso) => {
+            onChange(iso);
+            setOpen(false);
+          }}
+          onClear={() => {
+            onChange("");
+            setOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -2493,7 +2557,9 @@ function GateRegisterScreen({ register, day, setDay, guards, addGuard, busy, ref
       }
       sheetTitle="The register"
     >
-      <Calendar value={day || isoDay(new Date())} onChange={setDay} />
+      {/* maxDate is explicit now that it no longer defaults to today — the
+          register cannot be read forward. */}
+      <Calendar value={day || isoDay(new Date())} onChange={setDay} maxDate={new Date()} />
 
       <section className="stats-grid">
         <StatCard label="Visitors" value={counts.visitors ?? 0} />
