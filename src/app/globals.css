@@ -5213,3 +5213,53 @@ input, select, textarea {
   .calendar { padding: 12px; }
   .calendar-day { min-height: 34px; font-size: 0.86rem; }
 }
+
+/* ==========================================================================
+   COLOUR CORRECTIONS
+   Found by auditing every screen of all three roles against WCAG AA — 4.5:1
+   for body text, 3:1 for large — rather than the 3:1-everywhere check used
+   while building, which was too lenient and passed all of this.
+   ========================================================================== */
+
+/* The secondary line in every sheet: a name's detail, a notice's author, a
+   weekday, an inactive tab. It failed on every surface it sat on — 4.10 on
+   white, 3.87 on the sheet, 3.57 in the segmented control, 3.51 on a card.
+   One token, so one fix; it now clears 4.5 on the lightest and the darkest
+   (5.50 on white, 4.71 on a card). */
+:root { --sheet-muted: #6f685f; }
+
+/* --muted is the dark canvas's grey and was reaching text on light cards
+   through rules written before the sheets existed — 3.55 on a member card.
+   Inside a sheet the sheet's own grey applies. */
+.screen-sheet .member-card p,
+.screen-sheet .bill-card p,
+.screen-sheet .profile-card p,
+.screen-sheet .payment-row span,
+.screen-sheet .notice-body span,
+.screen-sheet .visit-meta,
+.screen-sheet .card-hint,
+.screen-sheet .muted { color: var(--sheet-muted); }
+
+/* Days past the end of the register were 1.76:1 — struck through and all but
+   gone. A disabled control is exempt from the rule, but it still has to be
+   legible enough to tell which day you are being refused. */
+.calendar-day.is-out { color: #8f877e; }
+
+/* The date card's numeral was 1.95:1. The reference sets its own in a pale
+   grey, and this keeps that intent while clearing the 3:1 large text needs. */
+.date-day { color: #8d867d; }
+
+/* A sheet is a light context, so it redefines the tokens for everything inside
+   it rather than having each light surface listed by selector.
+   "0 sq ft" in a resident card was a bare <span> with no colour rule of its
+   own, inheriting the dark canvas's grey onto white at 3.55 — no selector list
+   would ever have caught it, and the next such element would have been found
+   the same way, by accident. */
+.screen-sheet,
+.wallet-sheet,
+.sheet,
+.calendar {
+  --muted: var(--sheet-muted);
+  --ink: var(--sheet-ink);
+  --foreground: var(--sheet-ink);
+}
